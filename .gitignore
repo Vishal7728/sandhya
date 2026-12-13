@@ -1,0 +1,13 @@
+# Personal biometric voiceprint & local config/API keys
+data/voiceprint.json
+data/config.json
+
+# Cloned upstream reference repositories (TalkingHead / three-vrm)
+reference_repos/
+
+# Runtime binaries, caches & logs
+*.exe
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sandhya — Voice-Locked Agentic Laptop AI</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/3d/three/build/three.module.js",
+        "three/addons/": "/vendor/3d/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script src="/vendor/ort/ort.min.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Full-Window 3D WebGL Stage (Free movement across entire window, no background rings) -->
+  <div id="sandhya3dStage" class="stage-3d" role="img" aria-label="Interactive 3D Sandhya assistant"></div>
+
+  <div class="app-shell">
+    <!-- Top Telemetry Bar -->
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <div class="brand-dot" id="serverDot"></div>
+        <div>
+          <span class="brand-title">SANDHYA</span>
+          <span class="brand-sub">Voice-Locked Desktop Agent</span>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="pill" id="voiceLockPill" title="Biometric Voice Texture Lock">
+          <span class="pill-dot"></span>
+          <span id="voiceLockLabel">Voice Scan Required</span>
+        </div>
+        <div class="pill pill-voice" id="ttsBadge" title="Mature Female Voice Engine">
+          <span>♀</span>
+          <span id="ttsLabel">Sandhya · Bilingual 30s</span>
+        </div>
+        <div class="pill" id="asrBadge" title="Speech Recognition Engine">
+          <span id="asrLabel">ASR: Warming Whisper...</span>
+        </div>
+        <button class="icon-btn" id="btnRecalibrate" title="Recalibrate Owner Voice Lock" aria-label="Recalibrate Owner Voice Lock">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="23"/>
+            <line x1="8" y1="23" x2="16" y2="23"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" title="Voice & Agent Settings" aria-label="Voice & Agent Settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Voice-First Studio -->
+    <main class="studio-main">
+      <!-- Left: Voice Biometrics Telemetry Ring -->
+      <aside class="telemetry-panel glass-card">
+        <div class="card-header">
+          <span class="card-eyebrow">Biometric Lock</span>
+          <span class="badge" id="modelBadge">Loading ONNX...</span>
+        </div>
+
+        <div class="meter-block">
+          <div class="meter-row">
+            <span>Texture Match</span>
+            <strong id="similarityPct">--%</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="similarityBar"></div>
+          </div>
+        </div>
+
+        <div class="bio-stats">
+          <div class="stat-item">
+            <span class="stat-label">Pitch Texture</span>
+            <span class="stat-val" id="pitchStat">-- Hz</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Threshold</span>
+            <span class="stat-val" id="thresholdStat">62%</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Indexed Apps</span>
+            <span class="stat-val" id="appsCountStat">--</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Open Windows</span>
+            <span class="stat-val" id="windowsCountStat">--</span>
+          </div>
+        </div>
+
+        <canvas id="spectrumCanvas" width="260" height="72" aria-label="Voice texture spectrum"></canvas>
+      </aside>
+
+      <!-- Center: Living Interactive 3D Sandhya Stage (No text above head, no background circle) -->
+      <section class="orb-stage">
+        <button class="orb-trigger avatar-stage-btn" id="orbTrigger" aria-label="Activate or pause Sandhya voice listening"></button>
+
+        <div class="avatar-state-pill" id="orbStateText">Tap Sandhya to Wake</div>
+
+        <div class="voice-prompt-banner" id="voiceStatusBanner">
+          Tap Sandhya to initialize microphone &amp; voice scan.
+        </div>
+
+        <!-- Enrollment Ritual Card (Only visible when enrolling / recalibrating) -->
+        <div class="enroll-card glass-card hidden" id="enrollCard">
+          <div class="enroll-step" id="enrollStepLabel">Voice Texture Calibration · Sample 1 of 3</div>
+          <p class="enroll-phrase" id="enrollPhrase">"Hello Sandhya, lock this laptop to my voice alone."</p>
+          <div class="enroll-actions">
+            <button class="primary-btn" id="btnCaptureSample">Hold or Tap to Scan Voice</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Multi-Agent Live Execution HUD -->
+      <aside class="telemetry-panel glass-card">
+        <div class="card-header">
+          <span class="card-eyebrow">Agent Swarm</span>
+          <span class="badge badge-live" id="agentModeBadge">Autonomous</span>
+        </div>
+
+        <div class="agent-nodes" id="agentNodes">
+          <div class="agent-node" data-agent="VoiceLock">
+            <span class="node-ring"></span>
+            <div class="node-info">
+              <strong>VoiceLock Guard</strong>
+              <small id="nodeVoiceLock">Waiting for owner voice</small>
+            </div>
+          </div>
+          <div class="agent-node" data-agent="Boss">
+            <span class="node-ring"></span>
+            <div class="node-info">
+              <strong>Boss Planner</strong>
+              <small id="nodeBoss">Standing by</small>
+            </div>
+          </div>
+          <div class="agent-node" data-agent="Discovery">
+            <span class="node-ring"></span>
+            <div class="node-info">
+              <strong>App &amp; File Scout</strong>
+              <small id="nodeDiscovery">Auto-resolves paths</small>
+            </div>
+          </div>
+          <div class="agent-node" data-agent="UIA">
+            <span class="node-ring"></span>
+            <div class="node-info">
+              <strong>Windows UIA Driver</strong>
+              <small id="nodeUIA">Ready for desktop control</small>
+            </div>
+          </div>
+          <div class="agent-node" data-agent="Verifier">
+            <span class="node-ring"></span>
+            <div class="node-info">
+              <strong>Hit-and-Try Verifier</strong>
+              <small id="nodeVerifier">Self-healing checks</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Minimal Voice-Only Controls -->
+    <footer class="bottom-dock">
+      <button class="dock-btn" id="btnToggleListen" aria-label="Toggle continuous voice listening">
+        <span class="dock-dot"></span>
+        <span id="listenBtnLabel">Start Voice Session</span>
+      </button>
+      <button class="dock-btn dock-secondary" id="btnSpeakOnce" aria-label="Capture a voice command immediately">
+        Tap to Speak Command
+      </button>
+      <button class="dock-btn dock-secondary" id="btnSandhyaExplain" aria-label="Ask Sandhya to explain by voice">
+        Explain by Voice
+      </button>
+      <button class="dock-btn dock-secondary" id="btnStopSpeaking" aria-label="Stop Sandhya speaking">
+        Quiet
+      </button>
+    </footer>
+  </div>
+
+  <!-- Slide-over Settings Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="settings-drawer hidden" id="settingsDrawer" aria-label="Sandhya Voice and Agent Settings">
+    <div class="drawer-head">
+      <h2>Sandhya Voice &amp; Lock Settings</h2>
+      <button class="icon-btn" id="btnCloseDrawer" aria-label="Close settings">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <label class="field-group">
+        <span>Sandhya Mature Female Voice</span>
+        <select id="voiceSelect"></select>
+      </label>
+
+      <label class="field-group">
+        <span>Voice Lock Strictness (<span id="strictnessVal">62%</span>)</span>
+        <input type="range" id="strictnessRange" min="0.45" max="0.82" step="0.01" value="0.62">
+      </label>
+
+      <label class="field-group">
+        <span>Reasoning Brain Mode</span>
+        <select id="llmProviderSelect">
+          <option value="auto">Auto (Local Ollama if running, else Built-in)</option>
+          <option value="builtin">Built-in Autonomous Planner (Offline)</option>
+          <option value="ollama">Local Ollama</option>
+          <option value="gemini">Google Gemini API</option>
+          <option value="openai">OpenAI API</option>
+        </select>
+      </label>
+
+      <label class="field-group" id="ollamaField">
+        <span>Ollama Model</span>
+        <input type="text" id="ollamaModelInput" value="llama3.2" placeholder="llama3.2">
+      </label>
+
+      <label class="field-group hidden" id="apiKeyField">
+        <span>Optional API Key</span>
+        <input type="password" id="apiKeyInput" placeholder="Paste API key if using cloud LLM">
+      </label>
+
+      <label class="field-group" style="flex-direction:row;align-items:center;justify-content:space-between;">
+        <span>Run in Background at Windows Startup</span>
+        <input type="checkbox" id="autoStartToggle">
+      </label>
+
+      <div class="drawer-actions">
+        <button class="primary-btn" id="btnSaveSettings">Save Settings</button>
+        <button class="danger-btn" id="btnResetVoiceprint">Reset Voice Lock</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/js/audioCapture.js"></script>
+  <script src="/js/voiceLock.js"></script>
+  <script src="/js/sandhyaVoice.js"></script>
+  <script type="module" src="/js/sandhya3d.js"></script>
+  <script src="/js/speechAgent.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

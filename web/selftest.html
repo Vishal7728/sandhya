@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sandhya VoiceLock & Multi-Voice Extraction Self-Test</title>
+  <script src="/vendor/ort/ort.min.js"></script>
+  <script src="/js/voiceLock.js"></script>
+</head>
+<body style="background:#111;color:#eee;font-family:monospace;padding:24px;">
+  <h1>Sandhya VoiceLock, Noise Gate &amp; Multi-Voice Extraction Self-Test</h1>
+  <pre id="testOutput">Running...</pre>
+  <script>
+    function synthVoice(f0, formantBoost, seconds, noiseAmp) {
+      const sr = 16000;
+      const n = Math.floor(sr * seconds);
+      const buf = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr;
+        const env = 0.7 + 0.3 * Math.sin(2 * Math.PI * 3 * t);
+        const noise = noiseAmp ? ((Math.random() * 2 - 1) * noiseAmp) : 0;
+        buf[i] = env * (
+          0.55 * Math.sin(2 * Math.PI * f0 * t) +
+          0.30 * Math.sin(2 * Math.PI * (f0 * 2) * t) +
+          formantBoost * Math.sin(2 * Math.PI * (f0 * 3.1) * t) +
+          0.08 * Math.sin(2 * Math.PI * (f0 * 5.2) * t)
+        ) + noise;
+      }
+      return buf;
+    }
+
+    (async function () {
+      const out = document.getElementById('testOutput');
+      try {
+        const vl = window.SandhyaVoiceLock;
+        const initRes = await vl.init();
+
+        // Save/restore in-memory profile without touching persisted server voiceprint
+        const savedProfile = vl.profile;
+        const owner1 = synthVoice(195, 0.28, 2.5, 0);
+        const owner2 = synthVoice(197, 0.27, 2.2, 0.03);
+        const intruder = synthVoice(112, 0.08, 2.5, 0.02);
+
+        const s1 = await vl.extractVoiceSignature(owner1, 16000);
+        const s2 = await vl.extractVoiceSignature(owner2, 16000);
+        const s3 = await vl.extractVoiceSignature(intruder, 16000);
+
+        const neuralSame = s1.neural && s2.neural ? vl.cosineSimilarity(s1.neural, s2.neural) : null;
+        const neuralDiff = s1.neural && s3.neural ? vl.cosineSimilarity(s1.neural, s3.neural) : null;
+        const acSame = vl.cosineSimilarity(s1.acoustic, s2.acoustic);
+        const acDiff = vl.cosineSimilarity(s1.acoustic, s3.acoustic);
+
+        // Temporarily enroll synthetic owner in memory to test multi-voice extraction
+        vl.profile = {
+          enrolled: true,
+          ownerName: 'TestOwner',
+          strictness: 0.56,
+          neuralEmbedding: s1.neural,
+          sampleEmbeddings: s1.neural ? [s1.neural] : [],
+          acousticVector: s1.acoustic,
+          sampleAcousticVectors: [s1.acoustic],
+          pitchMedianHz: Math.round(s1.pitchMedian),
+          pitchStdHz: 35
+        };
+
+        // Mix: [1.5s Intruder 112Hz] + [2.0s Noisy Owner 195Hz] + [1.0s Intruder 112Hz]
+        const segA = synthVoice(112, 0.08, 1.5, 0.04);
+        const segB = synthVoice(195, 0.28, 2.0, 0.04);
+        const segC = synthVoice(112, 0.08, 1.0, 0.04);
+        const mixed = new Float32Array(segA.length + segB.length + segC.length);
+        mixed.set(segA, 0);
+        mixed.set(segB, segA.length);
+        mixed.set(segC, segA.length + segB.length);
+
+        const extractedMixed = await vl.extractOwnerVoiceSegment(mixed, 16000);
+        const intruderOnly = await vl.extractOwnerVoiceSegment(intruder, 16000);
+
+        vl.profile = savedProfile;
+
+        const pass = (acSame > acDiff) &&
+          (!initRes.onnxReady || (s1.neural.length > 0 && neuralSame > neuralDiff)) &&
+          extractedMixed.verified === true &&
+          extractedMixed.keptWindows < extractedMixed.totalWindows &&
+          intruderOnly.verified === false;
+
+        out.textContent = JSON.stringify({
+          onnxReady: initRes.onnxReady,
+          neuralDim: s1.neural ? s1.neural.length : 0,
+          neuralSameCosine: neuralSame !== null ? Number(neuralSame.toFixed(4)) : null,
+          neuralIntruderCosine: neuralDiff !== null ? Number(neuralDiff.toFixed(4)) : null,
+          acousticSameCosine: Number(acSame.toFixed(4)),
+          acousticIntruderCosine: Number(acDiff.toFixed(4)),
+          multiVoiceVerified: extractedMixed.verified,
+          multiVoiceSimilarity: Number(extractedMixed.similarity.toFixed(4)),
+          multiVoiceKeptWindows: extractedMixed.keptWindows,
+          multiVoiceTotalWindows: extractedMixed.totalWindows,
+          intruderOnlyRejected: !intruderOnly.verified,
+          intruderSimilarity: Number(intruderOnly.similarity.toFixed(4)),
+          pass
+        }, null, 2);
+      } catch (e) {
+        out.textContent = 'ERROR: ' + (e && e.message ? e.message : String(e));
+      }
+    })();
+  </script>
+</body>
+</html>
