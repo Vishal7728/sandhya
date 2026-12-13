@@ -44,120 +44,133 @@ function expDamp(current, target, lambda, dt) {
     return lerp(current, target, 1 - Math.exp(-lambda * dt));
 }
 
-function createBenarasiSilkTextures() {
+function smoothStep(x, edge0, edge1) {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+}
+
+function createWovenSilkTextures() {
     const size = 1024;
     const colorCanvas = document.createElement('canvas');
     colorCanvas.width = size;
     colorCanvas.height = size;
     const ctx = colorCanvas.getContext('2d');
 
-    // Deep rich Benarasi crimson-ruby silk base
+    // Deep rich matte-velvet crimson-maroon Banarasi silk
     const grad = ctx.createLinearGradient(0, 0, size, size);
-    grad.addColorStop(0, '#6e0714');
-    grad.addColorStop(0.5, '#990f22');
-    grad.addColorStop(1, '#630611');
+    grad.addColorStop(0, '#620713');
+    grad.addColorStop(0.5, '#860c1d');
+    grad.addColorStop(1, '#580611');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // Fine handloom silk micro-slub threads
-    for (let y = 0; y < size; y += 3) {
-        ctx.fillStyle = (y % 6 === 0) ? 'rgba(255, 196, 130, 0.035)' : 'rgba(20, 0, 4, 0.07)';
+    // Fine handloom crepe/georgette weave texture (softens glare and reads like real cloth)
+    for (let y = 0; y < size; y += 2) {
+        ctx.fillStyle = (y % 4 === 0) ? 'rgba(255, 200, 145, 0.028)' : 'rgba(18, 0, 4, 0.055)';
         ctx.fillRect(0, y, size, 1);
     }
-    for (let x = 0; x < size; x += 6) {
-        ctx.fillStyle = 'rgba(255, 220, 160, 0.02)';
+    for (let x = 0; x < size; x += 3) {
+        ctx.fillStyle = 'rgba(255, 210, 165, 0.018)';
         ctx.fillRect(x, 0, 1, size);
     }
 
-    // Intricate antique gold zari butti motifs woven across silk
-    ctx.fillStyle = 'rgba(236, 186, 82, 0.45)';
-    for (let y = 48; y < size - 150; y += 84) {
-        for (let x = 36; x < size; x += 84) {
-            const ox = x + ((Math.round(y / 84)) % 2) * 42;
+    // Subtle soft vertical shadow modulation for rich silk depth
+    for (let x = 0; x < size; x += 64) {
+        const gFold = ctx.createLinearGradient(x, 0, x + 64, 0);
+        gFold.addColorStop(0, 'rgba(0,0,0,0.08)');
+        gFold.addColorStop(0.5, 'rgba(255,190,140,0.03)');
+        gFold.addColorStop(1, 'rgba(0,0,0,0.08)');
+        ctx.fillStyle = gFold;
+        ctx.fillRect(x, 0, 64, size);
+    }
+
+    // Delicate fine antique-gold butti dots
+    ctx.fillStyle = 'rgba(222, 174, 78, 0.36)';
+    for (let y = 52; y < size - 110; y += 76) {
+        for (let x = 36; x < size; x += 76) {
+            const ox = x + ((Math.round(y / 76)) % 2) * 38;
             ctx.beginPath();
-            ctx.moveTo(ox, y - 9);
-            ctx.lineTo(ox + 6, y);
-            ctx.lineTo(ox, y + 9);
-            ctx.lineTo(ox - 6, y);
+            ctx.moveTo(ox, y - 6);
+            ctx.lineTo(ox + 4, y);
+            ctx.lineTo(ox, y + 6);
+            ctx.lineTo(ox - 4, y);
             ctx.closePath();
             ctx.fill();
-
-            ctx.fillStyle = 'rgba(130, 14, 28, 0.7)';
-            ctx.beginPath();
-            ctx.arc(ox, y, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(236, 186, 82, 0.45)';
         }
     }
 
-    // Ornate Benarasi Gold Zari Border along bottom edge (UV v = 0..0.13)
-    const borderH = 128;
+    // Refined slender Banarasi antique-gold zari ankle border (UV v = 0..0.075)
+    const borderH = 74;
     const zGrad = ctx.createLinearGradient(0, size - borderH, 0, size);
-    zGrad.addColorStop(0, '#8e5712');
-    zGrad.addColorStop(0.16, '#eec664');
-    zGrad.addColorStop(0.45, '#c98a22');
-    zGrad.addColorStop(0.82, '#f6d884');
-    zGrad.addColorStop(1, '#945b14');
+    zGrad.addColorStop(0, '#78490e');
+    zGrad.addColorStop(0.14, '#e4ba58');
+    zGrad.addColorStop(0.32, '#9e6819');
+    zGrad.addColorStop(0.65, '#edd07c');
+    zGrad.addColorStop(0.88, '#8a5512');
+    zGrad.addColorStop(1, '#683f0c');
     ctx.fillStyle = zGrad;
     ctx.fillRect(0, size - borderH, size, borderH);
 
-    // Temple & lotus filigree inside gold zari border
-    ctx.strokeStyle = '#620712';
-    ctx.lineWidth = 3;
-    for (let x = 0; x < size; x += 40) {
+    // Fine traditional temple & vine motif inside zari border
+    ctx.strokeStyle = '#5a0712';
+    ctx.lineWidth = 2.2;
+    for (let x = 0; x < size; x += 28) {
         ctx.beginPath();
-        ctx.moveTo(x + 20, size - borderH + 18);
-        ctx.lineTo(x + 36, size - borderH * 0.52);
-        ctx.lineTo(x + 20, size - 18);
-        ctx.lineTo(x + 4, size - borderH * 0.52);
+        ctx.moveTo(x + 14, size - borderH + 12);
+        ctx.lineTo(x + 25, size - borderH * 0.52);
+        ctx.lineTo(x + 14, size - 12);
+        ctx.lineTo(x + 3, size - borderH * 0.52);
         ctx.closePath();
         ctx.stroke();
-
-        ctx.fillStyle = '#7c0a18';
-        ctx.beginPath();
-        ctx.arc(x + 20, size - borderH * 0.52, 4.5, 0, Math.PI * 2);
-        ctx.fill();
     }
 
-    // Secondary choli damask (pure crimson silk with gold piping edge)
+    // Matching Choli Blouse texture (deep crimson silk with delicate gold trim along v=0 hem/cuff)
     const choliCanvas = document.createElement('canvas');
     choliCanvas.width = 512;
     choliCanvas.height = 512;
     const cCtx = choliCanvas.getContext('2d');
     cCtx.fillStyle = grad;
     cCtx.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 3) {
-        cCtx.fillStyle = (y % 6 === 0) ? 'rgba(255, 200, 140, 0.04)' : 'rgba(20, 0, 5, 0.06)';
+    for (let y = 0; y < 512; y += 2) {
+        cCtx.fillStyle = (y % 4 === 0) ? 'rgba(255, 200, 145, 0.03)' : 'rgba(18, 0, 4, 0.05)';
         cCtx.fillRect(0, y, 512, 1);
     }
+    const trimH = 26;
+    cCtx.fillStyle = '#d4a346';
+    cCtx.fillRect(0, 512 - trimH, 512, trimH);
+    cCtx.fillStyle = '#580611';
+    cCtx.fillRect(0, 512 - trimH, 512, 4);
 
-    // Diagonal Pallu ribbon texture (gold zari border along BOTH edges u=0 and u=1)
+    // Soft silk Pallu texture (fine gold zari trim along BOTH edges)
     const palluCanvas = document.createElement('canvas');
     palluCanvas.width = 512;
     palluCanvas.height = 512;
     const pCtx = palluCanvas.getContext('2d');
     pCtx.fillStyle = grad;
     pCtx.fillRect(0, 0, 512, 512);
-    for (let y = 28; y < 512; y += 56) {
-        for (let x = 96; x < 420; x += 64) {
-            pCtx.fillStyle = 'rgba(238, 190, 90, 0.44)';
+    for (let y = 0; y < 512; y += 2) {
+        pCtx.fillStyle = (y % 4 === 0) ? 'rgba(255, 200, 145, 0.025)' : 'rgba(18, 0, 4, 0.045)';
+        pCtx.fillRect(0, y, 512, 1);
+    }
+    for (let y = 32; y < 512; y += 52) {
+        for (let x = 84; x < 430; x += 64) {
+            pCtx.fillStyle = 'rgba(222, 174, 78, 0.34)';
             pCtx.beginPath();
-            pCtx.arc(x, y, 3.5, 0, Math.PI * 2);
+            pCtx.arc(x, y, 2.8, 0, Math.PI * 2);
             pCtx.fill();
         }
     }
-    const edgeW = 54;
-    const edgeGradL = pCtx.createLinearGradient(0, 0, edgeW, 0);
-    edgeGradL.addColorStop(0, '#965e14');
-    edgeGradL.addColorStop(0.5, '#f4cf6a');
-    edgeGradL.addColorStop(1, '#8c5512');
-    pCtx.fillStyle = edgeGradL;
+    const edgeW = 34;
+    const edgeGrad = pCtx.createLinearGradient(0, 0, edgeW, 0);
+    edgeGrad.addColorStop(0, '#7c4c10');
+    edgeGrad.addColorStop(0.5, '#e8bf60');
+    edgeGrad.addColorStop(1, '#75470e');
+    pCtx.fillStyle = edgeGrad;
     pCtx.fillRect(0, 0, edgeW, 512);
     pCtx.fillRect(512 - edgeW, 0, edgeW, 512);
-    // Trailing gold pallu end hem
-    pCtx.fillRect(0, 512 - 72, 512, 72);
+    pCtx.fillRect(0, 512 - 42, 512, 42);
 
-    // Subtle fabric bump map for crisp silk weave shading
+    // Woven silk micro-bump map
     const bumpCanvas = document.createElement('canvas');
     bumpCanvas.width = 512;
     bumpCanvas.height = 512;
@@ -165,17 +178,22 @@ function createBenarasiSilkTextures() {
     bCtx.fillStyle = '#808080';
     bCtx.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 512; y += 2) {
-        bCtx.fillStyle = (y % 4 === 0) ? '#949494' : '#6c6c6c';
+        bCtx.fillStyle = (y % 4 === 0) ? '#9e9e9e' : '#626262';
         bCtx.fillRect(0, y, 512, 1);
     }
+    for (let x = 0; x < 512; x += 2) {
+        bCtx.fillStyle = (x % 4 === 0) ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+        bCtx.fillRect(x, 0, 1, 512);
+    }
 
+    // Matte silk roughness map (high ~0.78 across silk, metallic satin ~0.38 on gold zari)
     const roughCanvas = document.createElement('canvas');
     roughCanvas.width = size;
     roughCanvas.height = size;
     const rCtx = roughCanvas.getContext('2d');
-    rCtx.fillStyle = '#888888';
+    rCtx.fillStyle = '#c8c8c8';
     rCtx.fillRect(0, 0, size, size);
-    rCtx.fillStyle = '#383838';
+    rCtx.fillStyle = '#5c5c5c';
     rCtx.fillRect(0, size - borderH, size, borderH);
 
     const map = new THREE.CanvasTexture(colorCanvas);
@@ -187,7 +205,8 @@ function createBenarasiSilkTextures() {
     const choliMap = new THREE.CanvasTexture(choliCanvas);
     choliMap.colorSpace = THREE.SRGBColorSpace;
     choliMap.wrapS = THREE.RepeatWrapping;
-    choliMap.wrapT = THREE.RepeatWrapping;
+    choliMap.wrapT = THREE.ClampToEdgeWrapping;
+    choliMap.anisotropy = 4;
 
     const palluMap = new THREE.CanvasTexture(palluCanvas);
     palluMap.colorSpace = THREE.SRGBColorSpace;
@@ -198,7 +217,7 @@ function createBenarasiSilkTextures() {
     const bumpMap = new THREE.CanvasTexture(bumpCanvas);
     bumpMap.wrapS = THREE.RepeatWrapping;
     bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(3, 3);
+    bumpMap.repeat.set(4, 4);
 
     const roughnessMap = new THREE.CanvasTexture(roughCanvas);
     roughnessMap.wrapS = THREE.RepeatWrapping;
@@ -208,7 +227,7 @@ function createBenarasiSilkTextures() {
 }
 
 class VerletClothRibbon {
-    constructor({ cols, rows, width, length, material, stiffness = 5, damping = 0.962, gravity = -5.2 }) {
+    constructor({ cols, rows, width, length, material, stiffness = 5, damping = 0.96, gravity = -5.6 }) {
         this.cols = cols;
         this.rows = rows;
         this.width = width;
@@ -243,8 +262,8 @@ class VerletClothRibbon {
                 anchorFn(u, r, this._tmpA);
                 const p = idx * 3;
                 this.pos[p] = this._tmpA.x;
-                this.pos[p + 1] = this._tmpA.y - r * this.dyRest * 0.85;
-                this.pos[p + 2] = this._tmpA.z - r * 0.015;
+                this.pos[p + 1] = this._tmpA.y - r * this.dyRest * 0.9;
+                this.pos[p + 2] = this._tmpA.z - r * 0.012;
                 this.prev[p] = this.pos[p];
                 this.prev[p + 1] = this.pos[p + 1];
                 this.prev[p + 2] = this.pos[p + 2];
@@ -289,11 +308,11 @@ class VerletClothRibbon {
 
             const r = Math.floor(i / this.cols);
             const rowFactor = r / Math.max(1, this.rows - 1);
-            const wave = Math.sin(now * 2.6 + r * 0.65 + (i % this.cols) * 0.5) * 0.5;
+            const wave = Math.sin(now * 2.5 + r * 0.65 + (i % this.cols) * 0.5) * 0.42;
 
-            this.pos[p] = x + vx + (windVec.x + wave * 0.45) * rowFactor * dtSq;
+            this.pos[p] = x + vx + (windVec.x + wave * 0.4) * rowFactor * dtSq;
             this.pos[p + 1] = y + vy + (this.gravity + windVec.y * rowFactor) * dtSq;
-            this.pos[p + 2] = z + vz + (windVec.z + Math.cos(now * 2.2 + r * 0.5) * 0.35) * rowFactor * dtSq;
+            this.pos[p + 2] = z + vz + (windVec.z + Math.cos(now * 2.1 + r * 0.5) * 0.3) * rowFactor * dtSq;
         }
 
         for (let iter = 0; iter < this.stiffness; iter++) {
@@ -367,33 +386,47 @@ class VerletClothRibbon {
     }
 }
 
+/**
+ * Alpha-textured silky hair wisps anchored behind Avaturn's hair cards using its real strand alpha map.
+ */
 class VerletHairSystem {
-    constructor(scene, headBone, bindHeadWorldQuatInv) {
+    constructor(scene, headBone, bindHeadWorldQuatInv, hairCardTexture) {
         this.headBone = headBone;
         this.bindHeadWorldQuatInv = bindHeadWorldQuatInv || new THREE.Quaternion();
         this.strands = [];
-        this.segments = 11;
-        this.segLen = 0.044;
+        this.segments = 10;
+        this.segLen = 0.042;
 
-        // Tapered natural glossy espresso-black strands blending behind Avaturn layered hair
         const hairMat = new THREE.MeshStandardMaterial({
-            color: '#19100c',
-            roughness: 0.45,
+            color: '#2b1b14',
+            map: hairCardTexture || null,
+            alphaTest: hairCardTexture ? 0.25 : 0.0,
+            transparent: Boolean(hairCardTexture),
+            roughness: 0.52,
             metalness: 0.05,
             side: THREE.DoubleSide
         });
 
-        const count = 20;
+        const count = 14;
         for (let i = 0; i < count; i++) {
             const frac = (i / (count - 1)) * 2 - 1;
-            const angle = frac * 1.05;
+            const angle = frac * 0.92;
             const localRoot = new THREE.Vector3(
-                Math.sin(angle) * 0.088,
-                -0.015 - Math.abs(frac) * 0.02,
-                -0.068 - Math.cos(angle) * 0.036
+                Math.sin(angle) * 0.075,
+                -0.02 - Math.abs(frac) * 0.02,
+                -0.070 - Math.cos(angle) * 0.032
             );
-            const width = 0.028 + (1 - Math.abs(frac)) * 0.014;
+            const width = 0.044 + (1 - Math.abs(frac)) * 0.018;
             const geom = new THREE.PlaneGeometry(width, this.segLen * (this.segments - 1), 1, this.segments - 1);
+            // Sample clean center hair-card column from av_17.png if available
+            if (hairCardTexture) {
+                const uv = geom.attributes.uv;
+                const uMin = 0.65;
+                const uMax = 0.80;
+                for (let vi = 0; vi < uv.count; vi++) {
+                    uv.setXY(vi, lerp(uMin, uMax, uv.getX(vi)), uv.getY(vi) * 0.42 + 0.56);
+                }
+            }
             const mesh = new THREE.Mesh(geom, hairMat);
             mesh.frustumCulled = false;
             scene.add(mesh);
@@ -432,7 +465,7 @@ class VerletHairSystem {
         for (let sIdx = 0; sIdx < this.strands.length; sIdx++) {
             const s = this.strands[sIdx];
             this._wRoot.copy(s.localRoot).applyQuaternion(this._headDeltaQuat).add(this._headPos);
-            this._wSide.set(Math.cos(s.frac * 0.9), 0, -Math.sin(s.frac * 0.9) * 0.35)
+            this._wSide.set(Math.cos(s.frac * 0.8), 0, -Math.sin(s.frac * 0.8) * 0.3)
                 .applyQuaternion(this._headDeltaQuat)
                 .normalize()
                 .multiplyScalar(s.width * 0.5);
@@ -440,9 +473,9 @@ class VerletHairSystem {
             if (!s.initialized) {
                 for (let k = 0; k < this.segments; k++) {
                     const p = k * 3;
-                    s.pts[p] = this._wRoot.x + s.frac * 0.016 * k;
+                    s.pts[p] = this._wRoot.x + s.frac * 0.012 * k;
                     s.pts[p + 1] = this._wRoot.y - k * this.segLen;
-                    s.pts[p + 2] = this._wRoot.z - 0.012 * k;
+                    s.pts[p + 2] = this._wRoot.z - 0.01 * k;
                     s.prev[p] = s.pts[p];
                     s.prev[p + 1] = s.pts[p + 1];
                     s.prev[p + 2] = s.pts[p + 2];
@@ -462,19 +495,19 @@ class VerletHairSystem {
                 const x = s.pts[p];
                 const y = s.pts[p + 1];
                 const z = s.pts[p + 2];
-                const vx = (x - s.prev[p]) * 0.955;
-                const vy = (y - s.prev[p + 1]) * 0.955;
-                const vz = (z - s.prev[p + 2]) * 0.955;
+                const vx = (x - s.prev[p]) * 0.95;
+                const vy = (y - s.prev[p + 1]) * 0.95;
+                const vz = (z - s.prev[p + 2]) * 0.95;
                 s.prev[p] = x;
                 s.prev[p + 1] = y;
                 s.prev[p + 2] = z;
 
-                const waveX = Math.sin(now * 2.4 + k * 0.7 + sIdx * 0.7) * 0.35;
-                const waveZ = Math.cos(now * 2.0 + k * 0.6 + sIdx * 0.5) * 0.32;
+                const waveX = Math.sin(now * 2.2 + k * 0.65 + sIdx * 0.7) * 0.28;
+                const waveZ = Math.cos(now * 1.9 + k * 0.55 + sIdx * 0.5) * 0.24;
                 const tFrac = k / (this.segments - 1);
                 s.pts[p] = x + vx + (windVec.x * tFrac + waveX * tFrac) * dtSq;
-                s.pts[p + 1] = y + vy + (-6.0 + windVec.y * tFrac) * dtSq;
-                s.pts[p + 2] = z + vz + (windVec.z * tFrac + waveZ * tFrac - 0.55) * dtSq;
+                s.pts[p + 1] = y + vy + (-6.8 + windVec.y * tFrac) * dtSq;
+                s.pts[p + 2] = z + vz + (windVec.z * tFrac + waveZ * tFrac - 0.4) * dtSq;
             }
 
             for (let iter = 0; iter < 4; iter++) {
@@ -525,7 +558,7 @@ class VerletHairSystem {
             const attr = s.geom.attributes.position.array;
             for (let k = 0; k < this.segments; k++) {
                 const p = k * 3;
-                const taper = 1 - (k / (this.segments - 1)) * 0.78;
+                const taper = 1 - (k / (this.segments - 1)) * 0.55;
                 const sx = this._wSide.x * taper;
                 const sy = this._wSide.y * taper;
                 const sz = this._wSide.z * taper;
@@ -566,9 +599,8 @@ export class Sandhya3DEngine {
         this.morphMeshes = [];
         this.morphValues = {};
 
-        // Autonomous life cycle scheduler (woman decides her own living actions)
         this.autoIdx = -1;
-        this.autoNextSwitchAt = 3.0;
+        this.autoNextSwitchAt = 3.2;
         this.manualOverrideUntil = 0;
 
         this.rootPos = new THREE.Vector3(0, 0, 0);
@@ -582,6 +614,7 @@ export class Sandhya3DEngine {
         this.blinkTimer = 2.0;
         this.blinkAmount = 0;
         this.blinkPhase = 0;
+        this.lotusBlend = 0;
 
         this.mouthSmooth = {
             jawOpen: 0,
@@ -606,7 +639,6 @@ export class Sandhya3DEngine {
         this._targetQuat = new THREE.Quaternion();
         this._tempVecA = new THREE.Vector3();
         this._tempVecB = new THREE.Vector3();
-        this._tempVecC = new THREE.Vector3();
         this._windVec = new THREE.Vector3();
         this._colliders = [
             { center: new THREE.Vector3(), r: 0.145, r2: 0.145 * 0.145 },
@@ -627,7 +659,6 @@ export class Sandhya3DEngine {
 
     setPhase(phase) {
         this.phase = phase || 'idle';
-        // Immediately wake & engage naturally when user talks or Sandhya responds
         if (this.phase !== 'idle' && this.activity === 'sleeping') {
             this.activity = 'idle';
         }
@@ -637,9 +668,7 @@ export class Sandhya3DEngine {
         const next = String(activity || 'idle').trim().toLowerCase();
         if (!VALID_ACTIVITIES.has(next)) return false;
         this.activity = next;
-        if (fromVoiceCommand) {
-            this.manualOverrideUntil = this.elapsed + 16.0;
-        }
+        if (fromVoiceCommand) this.manualOverrideUntil = this.elapsed + 16.0;
         if (next === 'walking') {
             this.walkPauseTimer = 0;
             this._pickNextWalkTarget();
@@ -678,9 +707,8 @@ export class Sandhya3DEngine {
         const h = this.container.clientHeight || window.innerHeight || 720;
 
         this.scene = new THREE.Scene();
-        this.camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 40);
-        // Frame 1.87m Avaturn human figure cleanly from head to bare feet above bottom HUD
-        this.camera.position.set(0, 0.90, 5.65);
+        this.camera = new THREE.PerspectiveCamera(33, w / h, 0.1, 40);
+        this.camera.position.set(0, 0.92, 5.72);
         this.camera.lookAt(0, 0.68, 0);
 
         this.renderer = new THREE.WebGLRenderer({
@@ -692,32 +720,32 @@ export class Sandhya3DEngine {
         this.renderer.setSize(w, h);
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.04;
+        this.renderer.toneMappingExposure = 1.02;
         this.renderer.domElement.className = 'sandhya-3d-canvas';
 
         this.container.innerHTML = '';
         this.container.appendChild(this.renderer.domElement);
 
         const pmrem = new THREE.PMREMGenerator(this.renderer);
-        const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        const envTex = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
         this.scene.environment = envTex;
-        this.scene.environmentIntensity = 0.52;
+        this.scene.environmentIntensity = 0.42;
         pmrem.dispose();
 
-        // Natural soft portrait studio lighting (warm skin accuracy, rich silk depth)
-        const hemi = new THREE.HemisphereLight('#fffaf2', '#2b1e1b', 0.68);
+        // Editorial soft portrait studio lighting (warm fill, delicate contrast, zero plastic glare)
+        const hemi = new THREE.HemisphereLight('#fff8ee', '#2a1c19', 0.72);
         this.scene.add(hemi);
 
-        const keyLight = new THREE.DirectionalLight('#fff5e8', 1.48);
-        keyLight.position.set(2.0, 3.2, 3.4);
+        const keyLight = new THREE.DirectionalLight('#fff4e6', 1.24);
+        keyLight.position.set(1.6, 2.8, 3.6);
         this.scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight('#e3eeff', 0.65);
-        fillLight.position.set(-2.5, 1.8, 2.5);
+        const fillLight = new THREE.DirectionalLight('#f2e6dc', 0.58);
+        fillLight.position.set(-2.4, 1.7, 2.8);
         this.scene.add(fillLight);
 
-        const rimLight = new THREE.DirectionalLight('#ffda8c', 0.88);
-        rimLight.position.set(-0.5, 2.6, -2.9);
+        const rimLight = new THREE.DirectionalLight('#ffdf9e', 0.68);
+        rimLight.position.set(-0.6, 2.4, -2.8);
         this.scene.add(rimLight);
 
         this._resizeObserver = new ResizeObserver(() => this._handleResize());
@@ -749,6 +777,7 @@ export class Sandhya3DEngine {
             this.bodySkinnedMesh = null;
             this.headSkinnedMesh = null;
             this.lookSkinnedMesh = null;
+            this.hairCardTexture = null;
 
             this.avatarRoot.traverse((obj) => {
                 if (obj.isBone) {
@@ -764,12 +793,15 @@ export class Sandhya3DEngine {
                 }
                 if (obj.isMesh) {
                     obj.frustumCulled = false;
-                    if (obj.name === 'avaturn_look_0') {
+                    // Hide modern blazer/trousers/sneakers completely (we sculpt clean anatomical choli, skin arms, & saree)
+                    if (obj.name === 'avaturn_look_0' || obj.name === 'avaturn_shoes_0') {
                         obj.visible = false;
-                        if (obj.isSkinnedMesh) this.lookSkinnedMesh = obj;
+                        if (obj.name === 'avaturn_look_0' && obj.isSkinnedMesh) {
+                            this.lookSkinnedMesh = obj;
+                        }
                     }
-                    if (obj.name === 'avaturn_shoes_0') {
-                        obj.visible = false;
+                    if (obj.name === 'avaturn_hair_1' && obj.material && obj.material.map) {
+                        this.hairCardTexture = obj.material.map;
                     }
                     if (obj.name === 'Body_Mesh' && obj.isSkinnedMesh) {
                         this.bodySkinnedMesh = obj;
@@ -805,7 +837,7 @@ export class Sandhya3DEngine {
             });
 
             this._refinePhotorealisticMaterials();
-            this._buildAvaturnSareeOutfit();
+            this._buildSculptedIndianSareeOutfit();
             this._attachSurfaceExactJewelry();
             this._attachMakeupAndEatingProps();
             this._setupClothAndHairPhysics();
@@ -822,7 +854,7 @@ export class Sandhya3DEngine {
             this.onReadyCallbacks.forEach((cb) => cb());
             this.onReadyCallbacks.length = 0;
         } catch (err) {
-            console.error('[Sandhya3D] Failed to initialize photorealistic 3D woman:', err);
+            console.error('[Sandhya3D] Failed to initialize 3D avatar:', err);
         }
     }
 
@@ -876,61 +908,59 @@ export class Sandhya3DEngine {
     }
 
     _refinePhotorealisticMaterials() {
-        const tex = createBenarasiSilkTextures();
+        const tex = createWovenSilkTextures();
         this.silkTextures = tex;
 
+        // Soft woven silk crepe: high roughness (0.76) prevents shiny plastic PVC tube highlights
         this.sareeSilkMaterial = new THREE.MeshPhysicalMaterial({
             map: tex.map,
             bumpMap: tex.bumpMap,
-            bumpScale: 0.006,
+            bumpScale: 0.009,
             roughnessMap: tex.roughnessMap,
-            roughness: 0.50,
-            metalness: 0.06,
-            sheen: 0.16,
-            sheenRoughness: 0.62,
-            sheenColor: new THREE.Color('#8c101e'),
-            side: THREE.DoubleSide
+            roughness: 0.78,
+            metalness: 0.04,
+            sheen: 0.42,
+            sheenRoughness: 0.78,
+            sheenColor: new THREE.Color('#a42030'),
+            side: THREE.FrontSide
         });
-
-        const lookNormalMap = this.lookSkinnedMesh && this.lookSkinnedMesh.material
-            ? this.lookSkinnedMesh.material.normalMap || null
-            : null;
 
         this.blouseSilkMaterial = new THREE.MeshPhysicalMaterial({
-            color: '#910d1e',
-            normalMap: lookNormalMap,
-            normalScale: new THREE.Vector2(0.85, 0.85),
-            roughness: 0.44,
-            metalness: 0.06,
-            sheen: 0.24,
-            sheenRoughness: 0.54,
-            sheenColor: new THREE.Color('#a61628'),
-            side: THREE.DoubleSide
-        });
-
-        this.forearmSkinMaterial = new THREE.MeshStandardMaterial({
-            color: '#cca086',
-            roughness: 0.62,
-            metalness: 0.0,
-            envMapIntensity: 0.34
-        });
-
-        this.petticoatMaterial = new THREE.MeshStandardMaterial({
-            color: '#6b0916',
-            roughness: 0.84,
-            metalness: 0.0,
+            map: tex.choliMap,
+            bumpMap: tex.bumpMap,
+            bumpScale: 0.008,
+            roughness: 0.74,
+            metalness: 0.04,
+            sheen: 0.38,
+            sheenRoughness: 0.76,
+            sheenColor: new THREE.Color('#ad2434'),
             side: THREE.DoubleSide
         });
 
         this.palluBorderMaterial = new THREE.MeshPhysicalMaterial({
             map: tex.palluMap,
             bumpMap: tex.bumpMap,
-            bumpScale: 0.006,
-            roughness: 0.44,
-            metalness: 0.10,
-            sheen: 0.34,
-            sheenRoughness: 0.48,
-            sheenColor: new THREE.Color('#c22436'),
+            bumpScale: 0.008,
+            roughness: 0.74,
+            metalness: 0.06,
+            sheen: 0.42,
+            sheenRoughness: 0.76,
+            sheenColor: new THREE.Color('#b62838'),
+            side: THREE.DoubleSide
+        });
+
+        this.skinBodyMaterial = new THREE.MeshStandardMaterial({
+            color: '#cca086',
+            roughness: 0.62,
+            metalness: 0.0,
+            envMapIntensity: 0.34,
+            side: THREE.FrontSide
+        });
+
+        this.petticoatMaterial = new THREE.MeshStandardMaterial({
+            color: '#520712',
+            roughness: 0.90,
+            metalness: 0.0,
             side: THREE.DoubleSide
         });
 
@@ -939,253 +969,448 @@ export class Sandhya3DEngine {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             mats.forEach((mat) => {
                 if (obj.name === 'Head_Mesh' || obj.name === 'Body_Mesh') {
-                    // Warm matte realistic human skin (eliminate plastic highlight)
-                    mat.roughness = Math.max(0.56, mat.roughness || 0.56);
+                    mat.roughness = Math.max(0.58, mat.roughness || 0.58);
                     mat.metalness = 0.0;
-                    mat.envMapIntensity = 0.40;
+                    mat.envMapIntensity = 0.36;
                 } else if (obj.name === 'avaturn_hair_0' || obj.name === 'avaturn_hair_1') {
-                    mat.color.set('#3d251b');
-                    mat.roughness = 0.52;
-                    mat.metalness = 0.06;
-                    mat.envMapIntensity = 0.55;
+                    mat.color.set('#382218');
+                    mat.roughness = 0.55;
+                    mat.metalness = 0.04;
+                    mat.envMapIntensity = 0.48;
                 } else if (obj.name === 'Eye_Mesh') {
                     mat.roughness = 0.08;
                     mat.metalness = 0.02;
-                    mat.envMapIntensity = 0.9;
+                    mat.envMapIntensity = 0.85;
                 }
             });
         });
     }
 
-    _buildAvaturnSareeOutfit() {
-        const refMesh = this.lookSkinnedMesh || this.bodySkinnedMesh;
-        if (!refMesh || !refMesh.geometry || !refMesh.skeleton) return;
+    /**
+     * Builds a smooth anatomical female torso, choli blouse, midriff, sleeves, forearms,
+     * contoured pleated Nivi saree skirt (with lotus-lap morphTarget), and draped chest pallu
+     * welded seamlessly onto Avaturn's bone hierarchy without boxy blazer geometry.
+     */
+    _buildSculptedIndianSareeOutfit() {
+        const refSkinned = this.lookSkinnedMesh || this.bodySkinnedMesh;
+        if (!refSkinned || !refSkinned.skeleton) return;
 
-        const pHips = new THREE.Vector3();
-        const pNeck = new THREE.Vector3();
-        const pLShoulder = new THREE.Vector3();
-        const pLArm = new THREE.Vector3();
-        const pLForeArm = new THREE.Vector3();
-        const pLHand = new THREE.Vector3();
-        const pFoot = new THREE.Vector3();
+        const skel = refSkinned.skeleton;
+        const bones = skel.bones;
+        const findIdx = (n) => bones.findIndex((b) => b.name === n);
 
-        this.bones.Hips.getWorldPosition(pHips);
-        this.bones.Neck.getWorldPosition(pNeck);
-        this.bones.LeftShoulder.getWorldPosition(pLShoulder);
-        this.bones.LeftArm.getWorldPosition(pLArm);
-        this.bones.LeftForeArm.getWorldPosition(pLForeArm);
-        (this.bones.LeftHand || this.bones.LeftForeArm).getWorldPosition(pLHand);
-        (this.bones.LeftFoot || this.bones.LeftLeg).getWorldPosition(pFoot);
-
-        const waistY = pHips.y + 0.025;
-        const midriffBottomY = waistY + 0.005; // Tucked neatly into gold kamarbandh waist belt with zero seam gap
-        const collarY = pNeck.y + 0.015;
-        const ankleY = Math.max(0.085, pFoot.y);
-        const sleeveCutoffX = lerp(Math.abs(pLArm.x), Math.abs(pLForeArm.x), 0.88);
-        const wristCutoffX = Math.abs(pLHand.x) + 0.02;
-
-        // 1. Split avaturn_look_0 seamlessly into:
-        //    (a) Tailored Crimson Silk Choli Blouse (torso + fitted elbow-to-3/4 sleeves with cloth wrinkles)
-        //    (b) Warm Skin Forearms connecting sleeves cleanly to Body_Mesh hands & bangles
-        //    (c) Matte Dark Ruby Petticoat underneath saree skirt
-        this._buildSegmentedLookGarments(refMesh, waistY, midriffBottomY, collarY, sleeveCutoffX, wristCutoffX);
-
-        // 2. Build Silhouette-Hugging Draped Saree Skirt measured directly against avaturn_look_0 curves
-        this._buildContouredSareeSkirt(refMesh, waistY, ankleY);
-
-        // 3. Build Torso-Hugging Diagonal Chest Pallu snapped cleanly to avaturn_look_0 normals
-        this._buildTorsoHuggingPallu(refMesh, waistY, pLShoulder.y, pLArm.x);
-    }
-
-    _buildSegmentedLookGarments(srcMesh, waistY, choliBottomY, collarY, sleeveMaxX, wristMaxX) {
-        const geom = srcMesh.geometry;
-        const pos = geom.attributes.position;
-        const norm = geom.attributes.normal;
-        const uv = geom.attributes.uv;
-        const sIdx = geom.attributes.skinIndex;
-        const sWgt = geom.attributes.skinWeight;
-        const index = geom.index;
-        if (!pos || !norm || !sIdx || !sWgt || !index) return;
-
-        const buildSubMesh = (triFilter, material, inflateOffset) => {
-            const kept = new Map();
-            const outPos = [];
-            const outUv = [];
-            const outSIdx = [];
-            const outSWgt = [];
-            const outIndices = [];
-
-            const copyV = (vi) => {
-                if (kept.has(vi)) return kept.get(vi);
-                const idx = outPos.length / 3;
-                kept.set(vi, idx);
-                outPos.push(
-                    pos.getX(vi) + norm.getX(vi) * inflateOffset,
-                    pos.getY(vi) + norm.getY(vi) * inflateOffset,
-                    pos.getZ(vi) + norm.getZ(vi) * inflateOffset
-                );
-                outUv.push(uv ? uv.getX(vi) : 0, uv ? uv.getY(vi) : 0);
-                outSIdx.push(sIdx.getX(vi), sIdx.getY(vi), sIdx.getZ(vi), sIdx.getW(vi));
-                outSWgt.push(sWgt.getX(vi), sWgt.getY(vi), sWgt.getZ(vi), sWgt.getW(vi));
-                return idx;
-            };
-
-            const arr = index.array;
-            for (let t = 0; t < arr.length; t += 3) {
-                const a = arr[t], b = arr[t + 1], c = arr[t + 2];
-                const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
-                const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-                const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
-                if (!triFilter(cx, cy, cz)) continue;
-                outIndices.push(copyV(a), copyV(b), copyV(c));
-            }
-            if (outIndices.length === 0) return null;
-
-            const g = new THREE.BufferGeometry();
-            g.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
-            g.setAttribute('uv', new THREE.Float32BufferAttribute(outUv, 2));
-            g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(outSIdx, 4));
-            g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(outSWgt, 4));
-            g.setIndex(outIndices);
-            g.computeVertexNormals();
-            const m = new THREE.SkinnedMesh(g, material);
-            m.frustumCulled = false;
-            m.bind(srcMesh.skeleton, srcMesh.bindMatrix);
-            (srcMesh.parent || this.avatarRoot).add(m);
-            return m;
+        const idxMap = {
+            Hips: findIdx('Hips'),
+            Spine: findIdx('Spine'),
+            Spine1: findIdx('Spine1'),
+            Spine2: findIdx('Spine2'),
+            Neck: findIdx('Neck'),
+            LeftShoulder: findIdx('LeftShoulder'),
+            LeftArm: findIdx('LeftArm'),
+            LeftForeArm: findIdx('LeftForeArm'),
+            LeftHand: findIdx('LeftHand'),
+            RightShoulder: findIdx('RightShoulder'),
+            RightArm: findIdx('RightArm'),
+            RightForeArm: findIdx('RightForeArm'),
+            RightHand: findIdx('RightHand'),
+            LeftUpLeg: findIdx('LeftUpLeg'),
+            LeftLeg: findIdx('LeftLeg'),
+            RightUpLeg: findIdx('RightUpLeg'),
+            RightLeg: findIdx('RightLeg')
         };
 
-        // Choli Blouse (torso + fitted elbow/3/4 sleeves with gentle neckline cutout)
-        this.choliMesh = buildSubMesh((cx, cy, cz) => {
-            if (cy < choliBottomY || cy > collarY) return false;
-            if (Math.abs(cx) > sleeveMaxX) return false;
-            if (cy > collarY - 0.085 && Math.abs(cx) < 0.072 && cz > 0.025) return false;
-            return true;
-        }, this.blouseSilkMaterial, 0.002);
+        const wp = (name) => {
+            const v = new THREE.Vector3();
+            if (this.bones[name]) this.bones[name].getWorldPosition(v);
+            return v;
+        };
 
-        // Exposed Slim Forearms between sleeve cuff and wrist bangles
-        this.forearmMesh = buildSubMesh((cx, cy) => {
-            return cy >= choliBottomY - 0.05 && Math.abs(cx) > sleeveMaxX * 0.96 && Math.abs(cx) <= wristMaxX;
-        }, this.forearmSkinMaterial, -0.007);
+        const pHips = wp('Hips');
+        const pSpine = wp('Spine');
+        const pSpine1 = wp('Spine1');
+        const pSpine2 = wp('Spine2');
+        const pNeck = wp('Neck');
+        const pLSh = wp('LeftShoulder');
+        const pLArm = wp('LeftArm');
+        const pLFore = wp('LeftForeArm');
+        const pLHand = wp('LeftHand');
+        const pRSh = wp('RightShoulder');
+        const pRArm = wp('RightArm');
+        const pRFore = wp('RightForeArm');
+        const pRHand = wp('RightHand');
+        const pFoot = wp('LeftFoot');
 
-        // Midriff & inner petticoat legs underneath saree skirt (deflated -10mm so jacket hem never pokes through silk)
-        this.petticoatMesh = buildSubMesh((_cx, cy) => {
-            return cy < choliBottomY + 0.02;
-        }, this.petticoatMaterial, -0.010);
+        const parentGroup = refSkinned.parent || this.avatarRoot;
+
+        // 1. Smooth Anatomical Midriff + Tailored Saree Choli Blouse Torso
+        this._buildAnatomicalTorsoAndCholi(parentGroup, skel, refSkinned.bindMatrix, idxMap, pHips, pSpine, pSpine1, pSpine2, pNeck);
+
+        // 2. Smooth Sculpted Elbow Saree Sleeves + Slender Bare Forearms (left & right)
+        this._buildSmoothArmAndSleeve(parentGroup, skel, refSkinned.bindMatrix, idxMap, 'Left', pLSh, pLArm, pLFore, pLHand);
+        this._buildSmoothArmAndSleeve(parentGroup, skel, refSkinned.bindMatrix, idxMap, 'Right', pRSh, pRArm, pRFore, pRHand);
+
+        // 3. Sculpted Nivi Saree Skirt + 3D Front Kuchchu Pleats + Lotus Meditation Morph Target
+        const waistY = pHips.y + 0.015;
+        const ankleY = Math.max(0.082, pFoot.y);
+        this._buildPleatedNiviSareeSkirt(parentGroup, skel, refSkinned.bindMatrix, idxMap, waistY, ankleY);
+
+        // 4. Soft Pleated Diagonal Pallu across smooth bust & LeftShoulder
+        this._buildSmoothChestPallu(parentGroup, skel, refSkinned.bindMatrix, idxMap, waistY, pSpine1, pSpine2, pLArm);
     }
 
-    _buildContouredSareeSkirt(body, waistY, ankleY) {
-        const skel = body.skeleton;
-        const bones = skel.bones;
-        const findIdx = (name) => bones.findIndex((b) => b.name === name);
-        const iHips = findIdx('Hips');
-        const iLUp = findIdx('LeftUpLeg');
-        const iRUp = findIdx('RightUpLeg');
-        const iLLeg = findIdx('LeftLeg');
-        const iRLeg = findIdx('RightLeg');
-        if (iHips < 0 || iLUp < 0 || iRUp < 0) return;
+    _buildAnatomicalTorsoAndCholi(parentGroup, skel, bindMatrix, idxMap, pHips, pSpine, pSpine1, pSpine2, pNeck) {
+        // Vertical profile cross-sections [y, halfWidthX, frontDepthZ, backDepthZ]
+        const hipY = pHips.y - 0.01;
+        const waistY = lerp(pHips.y, pSpine1.y, 0.52);
+        const midriffTopY = waistY + 0.065; // 6.5cm graceful saree waist midriff
+        const underBustY = pSpine1.y + 0.03;
+        const bustY = pSpine2.y - 0.025;
+        const shoulderBaseY = pNeck.y - 0.055;
+        const neckBaseY = pNeck.y + 0.012;
 
-        // Sample actual Body_Mesh cross-section radii across height & angle so saree hugs body organically
-        const bPos = body.geometry.attributes.position;
-        const cols = 64;
-        const rows = 28;
-        const height = Math.max(0.65, waistY - ankleY);
-        const bodyOriginZ = 0.018;
+        // A. Exposed Natural Warm Waist Midriff + Neck Base (inset inside chest so skin never pokes through choli)
+        const skinProfile = [
+            [hipY, 0.142, 0.090, 0.092],
+            [waistY, 0.122, 0.082, 0.078],
+            [midriffTopY + 0.025, 0.124, 0.084, 0.078],
+            [bustY, 0.125, 0.072, 0.068],
+            [shoulderBaseY, 0.112, 0.056, 0.058],
+            [neckBaseY, 0.054, 0.048, 0.050]
+        ];
+        const torsoSkin = this._loftTorsoProfile(skinProfile, 36, 20, idxMap, pHips, pSpine, pSpine1, pSpine2, pNeck, false);
+        const skinMesh = new THREE.SkinnedMesh(torsoSkin, this.skinBodyMaterial);
+        skinMesh.frustumCulled = false;
+        skinMesh.bind(skel, bindMatrix);
+        parentGroup.add(skinMesh);
 
-        const sampledRadii = new Float32Array((rows + 1) * cols);
-        for (let r = 0; r <= rows; r++) {
-            const vFrac = r / rows; // 0 = waist top, 1 = ankle hem
-            const y = lerp(waistY, ankleY, vFrac);
-            const yBand = height / rows * 1.45;
+        // B. Tailored Fitted Crimson Silk Choli Blouse (midriffTopY -> sculpted front/back neckline)
+        const choliProfile = [
+            [midriffTopY, 0.130, 0.090, 0.084],
+            [underBustY, 0.142, 0.105, 0.088],
+            [bustY, 0.160, 0.128, 0.098],
+            [lerp(bustY, shoulderBaseY, 0.55), 0.162, 0.096, 0.094],
+            [shoulderBaseY + 0.015, 0.144, 0.076, 0.082]
+        ];
+        const choliGeom = this._loftTorsoProfile(choliProfile, 40, 18, idxMap, pHips, pSpine, pSpine1, pSpine2, pNeck, true);
+        const choliMesh = new THREE.SkinnedMesh(choliGeom, this.blouseSilkMaterial);
+        choliMesh.frustumCulled = false;
+        choliMesh.bind(skel, bindMatrix);
+        parentGroup.add(choliMesh);
+    }
 
-            for (let c = 0; c < cols; c++) {
-                const theta = Math.PI + (c / cols) * Math.PI * 2; // seam placed at back (-Z)
-                const dirX = Math.sin(theta);
-                const dirZ = Math.cos(theta);
-
-                let maxProj = 0.115;
-                for (let vi = 0; vi < bPos.count; vi++) {
-                    const vy = bPos.getY(vi);
-                    if (Math.abs(vy - y) > yBand) continue;
-                    const vx = bPos.getX(vi);
-                    const vz = bPos.getZ(vi) - bodyOriginZ;
-                    const radialDist = Math.hypot(vx, vz);
-                    if (radialDist < 0.02) continue;
-                    const dot = (vx * dirX + vz * dirZ) / radialDist;
-                    if (dot > 0.72) {
-                        const proj = vx * dirX + vz * dirZ;
-                        if (proj > maxProj) maxProj = proj;
-                    }
-                }
-                // Taper neatly toward ankles below knee while hugging hips/thighs smoothly
-                const tailMinR = vFrac < 0.35
-                    ? lerp(0.152, 0.180, vFrac / 0.35)
-                    : lerp(0.180, 0.146, (vFrac - 0.35) / 0.65);
-                const clearMargin = vFrac < 0.45 ? 0.018 : 0.012;
-                sampledRadii[r * cols + c] = Math.max(maxProj + clearMargin, tailMinR);
-            }
-        }
-
-        // Smooth azimuthally so cloth tension spans across thighs cleanly instead of hugging inner thigh crease
-        const smoothRadii = new Float32Array(sampledRadii.length);
-        for (let r = 0; r <= rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                let acc = 0;
-                for (let k = -3; k <= 3; k++) {
-                    const idx = (c + k + cols) % cols;
-                    acc += sampledRadii[r * cols + idx];
-                }
-                smoothRadii[r * cols + c] = acc / 7;
-            }
-        }
-
-        const vCount = (rows + 1) * (cols + 1);
+    _loftTorsoProfile(profile, segU, segV, idxMap, pHips, pSpine, pSpine1, pSpine2, pNeck, scoopNeckline) {
+        const vCount = (segV + 1) * (segU + 1);
         const positions = new Float32Array(vCount * 3);
         const uvs = new Float32Array(vCount * 2);
         const skinIndices = new Uint16Array(vCount * 4);
         const skinWeights = new Float32Array(vCount * 4);
         const indices = [];
 
+        const sampleProfile = (t) => {
+            const scaled = clamp(t, 0, 1) * (profile.length - 1);
+            const i0 = Math.floor(scaled);
+            const i1 = Math.min(profile.length - 1, i0 + 1);
+            const f = scaled - i0;
+            return [
+                lerp(profile[i0][0], profile[i1][0], f),
+                lerp(profile[i0][1], profile[i1][1], f),
+                lerp(profile[i0][2], profile[i1][2], f),
+                lerp(profile[i0][3], profile[i1][3], f)
+            ];
+        };
+
+        const zCenter = pHips.z;
+
+        for (let r = 0; r <= segV; r++) {
+            const vFrac = r / segV; // 0 = bottom, 1 = top
+            const [yBase, rx, fz, bz] = sampleProfile(vFrac);
+
+            for (let c = 0; c <= segU; c++) {
+                const uFrac = c / segU;
+                const theta = Math.PI + uFrac * Math.PI * 2;
+                const sinT = Math.sin(theta);
+                const cosT = Math.cos(theta);
+
+                let y = yBase;
+                let depthZ = cosT >= 0 ? fz : bz;
+
+                // Subtle anatomical bust contour around cosT > 0.3 at mid-choli
+                if (cosT > 0.25 && vFrac > 0.25 && vFrac < 0.78) {
+                    const bustEnv = Math.sin(((vFrac - 0.25) / 0.53) * Math.PI);
+                    const dualCup = Math.pow(Math.sin(Math.abs(sinT) * Math.PI * 0.92), 1.3);
+                    depthZ += bustEnv * dualCup * (scoopNeckline ? 0.018 : 0.012);
+                }
+
+                // Graceful curved Indian blouse neckline scoop (front & subtle U-back)
+                if (scoopNeckline && vFrac > 0.65) {
+                    const neckMask = smoothStep(vFrac, 0.65, 1.0);
+                    if (cosT > 0.1 && Math.abs(sinT) < 0.62) {
+                        const dip = (1 - Math.abs(sinT) / 0.62) * Math.pow(cosT, 1.2);
+                        y -= dip * neckMask * 0.072;
+                    } else if (cosT < -0.15 && Math.abs(sinT) < 0.55) {
+                        const dipB = (1 - Math.abs(sinT) / 0.55) * Math.pow(-cosT, 1.2);
+                        y -= dipB * neckMask * 0.082;
+                    }
+                }
+
+                const x = sinT * rx;
+                const z = cosT * depthZ + zCenter;
+
+                const idx = r * (segU + 1) + c;
+                positions[idx * 3] = x;
+                positions[idx * 3 + 1] = y;
+                positions[idx * 3 + 2] = z;
+
+                uvs[idx * 2] = uFrac * 2.0;
+                uvs[idx * 2 + 1] = vFrac;
+
+                // Smooth vertical spine skinning
+                const bY = [pHips.y, pSpine.y, pSpine1.y, pSpine2.y, pNeck.y];
+                const bI = [idxMap.Hips, idxMap.Spine, idxMap.Spine1, idxMap.Spine2, idxMap.Neck];
+                let seg = 0;
+                while (seg < bY.length - 2 && y > bY[seg + 1]) seg++;
+                const f = clamp((y - bY[seg]) / Math.max(0.02, bY[seg + 1] - bY[seg]), 0, 1);
+
+                const k = idx * 4;
+                skinIndices[k] = bI[seg] >= 0 ? bI[seg] : 0;
+                skinIndices[k + 1] = bI[seg + 1] >= 0 ? bI[seg + 1] : 0;
+                skinIndices[k + 2] = 0;
+                skinIndices[k + 3] = 0;
+                skinWeights[k] = 1 - f;
+                skinWeights[k + 1] = f;
+                skinWeights[k + 2] = 0;
+                skinWeights[k + 3] = 0;
+            }
+        }
+
+        for (let r = 0; r < segV; r++) {
+            for (let c = 0; c < segU; c++) {
+                const a = r * (segU + 1) + c;
+                const b = a + 1;
+                const d = (r + 1) * (segU + 1) + c;
+                const e = d + 1;
+                indices.push(a, b, d, b, e, d);
+            }
+        }
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+        geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+        return geom;
+    }
+
+    _buildSmoothArmAndSleeve(parentGroup, skel, bindMatrix, idxMap, side, pSh, pArm, pFore, pHand) {
+        const iSh = idxMap[side + 'Shoulder'];
+        const iArm = idxMap[side + 'Arm'];
+        const iFore = idxMap[side + 'ForeArm'];
+        const iHand = idxMap[side + 'Hand'];
+        if (iArm < 0 || iFore < 0 || iHand < 0) return;
+
+        const dirUpper = new THREE.Vector3().subVectors(pFore, pArm);
+        const upperLen = dirUpper.length();
+        dirUpper.normalize();
+        const sleeveEndPos = pArm.clone().addScaledVector(dirUpper, upperLen * 0.78);
+
+        // 1. Fitted Crimson Silk Blouse Sleeve (Shoulder joint -> 78% upper arm with gold cuff trim)
+        const sleeveGeom = this._loftLimbTube(
+            [
+                { pos: pSh.clone().lerp(pArm, 0.55), r: 0.062, b0: iSh >= 0 ? iSh : iArm, b1: iArm, w1: 0.5 },
+                { pos: pArm.clone(), r: 0.056, b0: iSh >= 0 ? iSh : iArm, b1: iArm, w1: 0.9 },
+                { pos: pArm.clone().lerp(sleeveEndPos, 0.5), r: 0.049, b0: iArm, b1: iFore, w1: 0.08 },
+                { pos: sleeveEndPos.clone(), r: 0.046, b0: iArm, b1: iFore, w1: 0.25 }
+            ],
+            22,
+            true // gold trim at cuff (v=0)
+        );
+        const sleeveMesh = new THREE.SkinnedMesh(sleeveGeom, this.blouseSilkMaterial);
+        sleeveMesh.frustumCulled = false;
+        sleeveMesh.bind(skel, bindMatrix);
+        parentGroup.add(sleeveMesh);
+
+        // 2. Smooth Slender Bare Skin Arm (65% upper arm -> Elbow -> Wrist neatly inside Body_Mesh hand & bangles)
+        const armSkinGeom = this._loftLimbTube(
+            [
+                { pos: pArm.clone().lerp(pFore, 0.65), r: 0.041, b0: iArm, b1: iFore, w1: 0.25 },
+                { pos: pFore.clone(), r: 0.037, b0: iArm, b1: iFore, w1: 0.78 },
+                { pos: pFore.clone().lerp(pHand, 0.5), r: 0.031, b0: iFore, b1: iHand, w1: 0.15 },
+                { pos: pHand.clone().lerp(pFore, -0.04), r: 0.025, b0: iFore, b1: iHand, w1: 0.65 }
+            ],
+            22,
+            false
+        );
+        const armSkinMesh = new THREE.SkinnedMesh(armSkinGeom, this.skinBodyMaterial);
+        armSkinMesh.frustumCulled = false;
+        armSkinMesh.bind(skel, bindMatrix);
+        parentGroup.add(armSkinMesh);
+    }
+
+    _loftLimbTube(rings, segU, flipUvForCuff) {
+        const segV = rings.length - 1;
+        const vCount = (segV + 1) * (segU + 1);
+        const positions = new Float32Array(vCount * 3);
+        const uvs = new Float32Array(vCount * 2);
+        const skinIndices = new Uint16Array(vCount * 4);
+        const skinWeights = new Float32Array(vCount * 4);
+        const indices = [];
+
+        const axis = new THREE.Vector3().subVectors(rings[segV].pos, rings[0].pos).normalize();
+        const upRef = new THREE.Vector3(0, 1, 0);
+        const sideA = new THREE.Vector3().crossVectors(axis, upRef).normalize();
+        if (sideA.lengthSq() < 0.01) sideA.set(0, 0, 1);
+        const sideB = new THREE.Vector3().crossVectors(axis, sideA).normalize();
+
+        for (let r = 0; r <= segV; r++) {
+            const ring = rings[r];
+            const vFrac = r / segV;
+            const uvV = flipUvForCuff ? (1 - vFrac) : vFrac;
+
+            for (let c = 0; c <= segU; c++) {
+                const uFrac = c / segU;
+                const theta = uFrac * Math.PI * 2;
+                const ca = Math.cos(theta);
+                const sa = Math.sin(theta);
+
+                const vx = ring.pos.x + (sideA.x * ca + sideB.x * sa) * ring.r;
+                const vy = ring.pos.y + (sideA.y * ca + sideB.y * sa) * ring.r;
+                const vz = ring.pos.z + (sideA.z * ca + sideB.z * sa) * ring.r;
+
+                const idx = r * (segU + 1) + c;
+                positions[idx * 3] = vx;
+                positions[idx * 3 + 1] = vy;
+                positions[idx * 3 + 2] = vz;
+
+                uvs[idx * 2] = uFrac;
+                uvs[idx * 2 + 1] = uvV;
+
+                const k = idx * 4;
+                skinIndices[k] = ring.b0;
+                skinIndices[k + 1] = ring.b1;
+                skinIndices[k + 2] = 0;
+                skinIndices[k + 3] = 0;
+                skinWeights[k] = 1 - ring.w1;
+                skinWeights[k + 1] = ring.w1;
+                skinWeights[k + 2] = 0;
+                skinWeights[k + 3] = 0;
+            }
+        }
+
+        for (let r = 0; r < segV; r++) {
+            for (let c = 0; c < segU; c++) {
+                const a = r * (segU + 1) + c;
+                const b = a + 1;
+                const d = (r + 1) * (segU + 1) + c;
+                const e = d + 1;
+                indices.push(a, d, b, b, d, e);
+            }
+        }
+
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+        geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+        return geom;
+    }
+
+    _buildPleatedNiviSareeSkirt(parentGroup, skel, bindMatrix, idxMap, waistY, ankleY) {
+        const iHips = idxMap.Hips;
+        const iLUp = idxMap.LeftUpLeg;
+        const iRUp = idxMap.RightUpLeg;
+        const iLLeg = idxMap.LeftLeg;
+        const iRLeg = idxMap.RightLeg;
+        if (iHips < 0 || iLUp < 0 || iRUp < 0) return;
+
+        // Inner dark matte silk underskirt petticoat wrapping thigh calves cleanly
+        const pettiCols = 32;
+        const pettiRows = 16;
+        const cols = 72;
+        const rows = 30;
+        const bodyOriginZ = 0.019;
+
+        const vCount = (rows + 1) * (cols + 1);
+        const positions = new Float32Array(vCount * 3);
+        const lotusPositions = new Float32Array(vCount * 3); // Morph target for natural seated Padmasana fold
+        const uvs = new Float32Array(vCount * 2);
+        const skinIndices = new Uint16Array(vCount * 4);
+        const skinWeights = new Float32Array(vCount * 4);
+        const indices = [];
+
         for (let r = 0; r <= rows; r++) {
-            const vFrac = r / rows;
+            const vFrac = r / rows; // 0 = waist, 1 = ankle
             const y = lerp(waistY, ankleY, vFrac);
-            const uvV = 1.0 - vFrac; // uvV = 0 at ankle hem where gold zari border lives
+            const uvV = 1.0 - vFrac;
+
+            // Feminine waist-to-hip flare -> sculpted knee/calf drape (natural inward drape at ankles!)
+            let baseRx, baseRz;
+            if (vFrac < 0.22) {
+                const k = vFrac / 0.22;
+                baseRx = lerp(0.132, 0.184, smoothStep(k, 0, 1));
+                baseRz = lerp(0.094, 0.140, smoothStep(k, 0, 1));
+            } else if (vFrac < 0.62) {
+                const k = (vFrac - 0.22) / 0.40;
+                baseRx = lerp(0.184, 0.168, k);
+                baseRz = lerp(0.140, 0.132, k);
+            } else {
+                const k = (vFrac - 0.62) / 0.38;
+                baseRx = lerp(0.168, 0.182, k * 0.7);
+                baseRz = lerp(0.132, 0.148, k * 0.7);
+            }
 
             for (let c = 0; c <= cols; c++) {
-                const cWrap = c % cols;
-                const theta = Math.PI + (cWrap / cols) * Math.PI * 2;
+                const uFrac = c / cols;
+                const theta = Math.PI + uFrac * Math.PI * 2; // seam behind (-Z)
                 const dirX = Math.sin(theta);
                 const dirZ = Math.cos(theta);
 
-                let rad = smoothRadii[r * cols + cWrap];
+                let rx = baseRx;
+                let rz = baseRz;
 
-                // Diagonal Nivi hip-drape fold lines wrapping diagonally down across thighs
-                const wrapRipple = Math.sin(theta * 2.0 + vFrac * 8.5) * 0.0055 * (1 - vFrac * 0.5);
-                rad += wrapRipple;
+                // Asymmetric Nivi diagonal tension folds across left hip down toward right calf
+                const diagCrease = Math.sin(theta * 3.0 + vFrac * 10.5) * 0.0055 * (1 - vFrac * 0.4);
+                rx += diagCrease;
+                rz += diagCrease;
 
-                // Overlapping crisp front center saree pleats (kuchchu)
-                if (dirZ > 0.35 && Math.abs(dirX) < 0.52) {
-                    const pleatZone = (1 - Math.abs(dirX) / 0.52) * clamp(vFrac * 4.5, 0, 1);
-                    const accordion = Math.sin(dirX * 36.0) * 0.012 + 0.009;
-                    rad += accordion * pleatZone;
+                // Rich multi-layered front-center Kuchchu pleats (7 deep accordion folds cascading cleanly!)
+                if (dirZ > 0.30 && Math.abs(dirX) < 0.46) {
+                    const pleatEnv = (1 - Math.abs(dirX) / 0.46) * smoothStep(vFrac, 0.02, 0.22);
+                    const pleats = (Math.sin(dirX * 52.0) * 0.015 + 0.014) * pleatEnv;
+                    rz += pleats;
+                    rx += pleats * 0.25;
                 }
 
-                const vx = dirX * rad;
-                const vz = dirZ * rad + bodyOriginZ;
+                // Soft organic scalloped drape along bottom ankle hem
+                const hemDrop = dirZ > 0 && Math.abs(dirX) < 0.4 ? -0.012 * (1 - Math.abs(dirX) / 0.4) * smoothStep(vFrac, 0.7, 1.0) : 0;
+
+                const vx = dirX * rx;
+                const vy = y + hemDrop;
+                const vz = dirZ * rz + bodyOriginZ;
 
                 const idx = r * (cols + 1) + c;
                 positions[idx * 3] = vx;
-                positions[idx * 3 + 1] = y;
+                positions[idx * 3 + 1] = vy;
                 positions[idx * 3 + 2] = vz;
 
-                uvs[idx * 2] = c / cols * 2.0;
+                // Morph target "lotusLap": gathers lower cloth softly downward & inward so seated lotus looks natural
+                const lotusMask = smoothStep(vFrac, 0.18, 0.95);
+                const lScale = lerp(1.0, 0.72, lotusMask);
+                const lDrop = -0.22 * lotusMask + (dirZ > 0 ? -0.06 * lotusMask : 0.02 * lotusMask);
+                lotusPositions[idx * 3] = vx * lScale;
+                lotusPositions[idx * 3 + 1] = vy + lDrop;
+                lotusPositions[idx * 3 + 2] = vz * lScale + 0.04 * lotusMask;
+
+                uvs[idx * 2] = uFrac * 2.0;
                 uvs[idx * 2 + 1] = uvV;
 
-                // Weight top to Hips, smoothly handing over to Left/Right legs below pelvis
-                const hipsW = vFrac < 0.14 ? 1.0 : Math.max(0, 0.32 * (1 - (vFrac - 0.14) / 0.45));
+                const hipsW = vFrac < 0.14 ? 1.0 : Math.max(0, 0.34 * (1 - (vFrac - 0.14) / 0.45));
                 const legTotal = Math.max(0, 1.0 - hipsW);
                 const leftFrac = 1.0 / (1.0 + Math.exp(-vx / 0.055));
-                const shinFrac = (iLLeg >= 0 && iRLeg >= 0 && vFrac > 0.52) ? clamp((vFrac - 0.52) / 0.48, 0, 1) * 0.38 : 0;
+                const shinFrac = (iLLeg >= 0 && iRLeg >= 0 && vFrac > 0.52) ? clamp((vFrac - 0.52) / 0.48, 0, 1) * 0.36 : 0;
 
                 const wH = hipsW;
                 const wLUp = legTotal * leftFrac * (1 - shinFrac);
@@ -1223,32 +1448,59 @@ export class Sandhya3DEngine {
         skirtGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
         skirtGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
         skirtGeom.setIndex(indices);
+        skirtGeom.morphAttributes.position = [new THREE.BufferAttribute(lotusPositions, 3)];
         skirtGeom.computeVertexNormals();
 
         this.sareeSkirtMesh = new THREE.SkinnedMesh(skirtGeom, this.sareeSilkMaterial);
         this.sareeSkirtMesh.frustumCulled = false;
-        this.sareeSkirtMesh.bind(skel, body.bindMatrix);
-        (body.parent || this.avatarRoot).add(this.sareeSkirtMesh);
+        this.sareeSkirtMesh.bind(skel, bindMatrix);
+        parentGroup.add(this.sareeSkirtMesh);
+
+        // Matching dark inner petticoat cylinder tucked softly inside so stride shadows stay rich
+        const pettiGeom = new THREE.CylinderGeometry(0.118, 0.155, (waistY - ankleY) * 0.94, pettiCols, pettiRows, true);
+        pettiGeom.translate(0, (waistY + ankleY) * 0.5 + 0.02, bodyOriginZ);
+        const pCount = pettiGeom.attributes.position.count;
+        const pSIdx = new Uint16Array(pCount * 4);
+        const pSWgt = new Float32Array(pCount * 4);
+        const pPos = pettiGeom.attributes.position;
+        for (let i = 0; i < pCount; i++) {
+            const py = pPos.getY(i);
+            const px = pPos.getX(i);
+            const t = clamp((waistY - py) / Math.max(0.5, waistY - ankleY), 0, 1);
+            const hw = t < 0.16 ? 1 : Math.max(0, 0.35 * (1 - t));
+            const lf = 1 / (1 + Math.exp(-px / 0.05));
+            const k = i * 4;
+            pSIdx[k] = iHips;
+            pSIdx[k + 1] = iLUp;
+            pSIdx[k + 2] = iRUp;
+            pSWgt[k] = hw;
+            pSWgt[k + 1] = (1 - hw) * lf;
+            pSWgt[k + 2] = (1 - hw) * (1 - lf);
+        }
+        pettiGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(pSIdx, 4));
+        pettiGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pSWgt, 4));
+        this.pettiMesh = new THREE.SkinnedMesh(pettiGeom, this.petticoatMaterial);
+        this.pettiMesh.frustumCulled = false;
+        this.pettiMesh.bind(skel, bindMatrix);
+        parentGroup.add(this.pettiMesh);
     }
 
-    _buildTorsoHuggingPallu(body, waistY, shoulderY, leftArmX) {
-        const bPos = body.geometry.attributes.position;
-        const bNorm = body.geometry.attributes.normal;
-        const bSIdx = body.geometry.attributes.skinIndex;
-        const bSWgt = body.geometry.attributes.skinWeight;
-        if (!bPos || !bNorm || !bSIdx || !bSWgt) return;
+    _buildSmoothChestPallu(parentGroup, skel, bindMatrix, idxMap, waistY, pSpine1, pSpine2, pLArm) {
+        const pCenter = new THREE.Vector3();
+        const tangent = new THREE.Vector3();
+        const sideDir = new THREE.Vector3();
 
-        // Curve from right hip/waist diagonally up across bust & over LeftShoulder to upper back
-        const spineCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.115, waistY - 0.01, 0.105),
-            new THREE.Vector3(-0.045, lerp(waistY, shoulderY, 0.34), 0.138),
-            new THREE.Vector3(0.042, lerp(waistY, shoulderY, 0.68), 0.125),
-            new THREE.Vector3(Math.min(leftArmX * 0.72, 0.125), shoulderY + 0.032, 0.035),
-            new THREE.Vector3(0.095, shoulderY - 0.08, -0.095)
+        // Tuck lower pallu cleanly into saree waistband so there is no floating diagonal corner above belt
+        const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.098, waistY - 0.025, 0.096),
+            new THREE.Vector3(-0.045, lerp(waistY, pSpine2.y, 0.34), 0.128),
+            new THREE.Vector3(0.042, lerp(waistY, pSpine2.y, 0.78), 0.136),
+            new THREE.Vector3(Math.min(pLArm.x * 0.66, 0.112), pSpine2.y + 0.115, 0.035),
+            new THREE.Vector3(0.088, pSpine2.y + 0.02, -0.095)
         ]);
 
-        const cols = 12; // across pallu width (~18cm)
-        const rows = 26; // along diagonal drape
+        const cols = 14;
+        const rows = 28;
         const vCount = (rows + 1) * (cols + 1);
         const positions = new Float32Array(vCount * 3);
         const uvs = new Float32Array(vCount * 2);
@@ -1256,70 +1508,44 @@ export class Sandhya3DEngine {
         const skinWeights = new Float32Array(vCount * 4);
         const indices = [];
 
-        const pCenter = new THREE.Vector3();
-        const tangent = new THREE.Vector3();
-        const sideDir = new THREE.Vector3();
-        const probe = new THREE.Vector3();
-
         for (let r = 0; r <= rows; r++) {
             const v = r / rows;
-            spineCurve.getPoint(v, pCenter);
-            spineCurve.getTangent(v, tangent).normalize();
-            const outwardRef = new THREE.Vector3(pCenter.x, 0.1, pCenter.z).normalize();
-            sideDir.crossVectors(tangent, outwardRef).normalize();
+            curve.getPoint(v, pCenter);
+            curve.getTangent(v, tangent).normalize();
+            const outNorm = new THREE.Vector3(pCenter.x * 0.7, 0.08, pCenter.z).normalize();
+            sideDir.crossVectors(tangent, outNorm).normalize();
 
-            // Pallu fans gracefully wide across bust, narrows neatly over shoulder pin
-            const halfWidth = lerp(0.085, 0.052, smoothStep(v, 0.45, 0.85));
+            // Fans gracefully wide across bust/midriff, neatly pleated/pinned over shoulder
+            const halfW = lerp(0.115, 0.056, smoothStep(v, 0.35, 0.85));
 
             for (let c = 0; c <= cols; c++) {
-                const u = c / cols; // 0..1 across width (edges have gold zari!)
-                const offsetSide = (u - 0.5) * 2 * halfWidth;
-                probe.copy(pCenter).addScaledVector(sideDir, offsetSide);
+                const u = c / cols;
+                const sideOff = (u - 0.5) * 2 * halfW;
+                const pleat = Math.sin(u * Math.PI * 7.0) * 0.0045 * (0.4 + 0.6 * smoothStep(v, 0.4, 0.9));
 
-                // Snap cleanly onto nearest Body_Mesh torso vertex + outward cloth thickness + micro pleats
-                let bestIdx = 0;
-                let bestDist2 = Infinity;
-                for (let vi = 0; vi < bPos.count; vi++) {
-                    const vx = bPos.getX(vi);
-                    const vy = bPos.getY(vi);
-                    if (Math.abs(vx) > 0.24 || vy < waistY - 0.08 || vy > shoulderY + 0.12) continue;
-                    const dx = vx - probe.x;
-                    const dy = vy - probe.y;
-                    const dz = bPos.getZ(vi) - probe.z;
-                    const d2 = dx * dx + dy * dy + dz * dz;
-                    if (d2 < bestDist2) {
-                        bestDist2 = d2;
-                        bestIdx = vi;
-                    }
-                }
-
-                const snapX = bPos.getX(bestIdx);
-                const snapY = bPos.getY(bestIdx);
-                const snapZ = bPos.getZ(bestIdx);
-                const nx = bNorm.getX(bestIdx);
-                const ny = bNorm.getY(bestIdx);
-                const nz = bNorm.getZ(bestIdx);
-
-                const pleatFold = Math.sin(u * Math.PI * 6.0) * 0.0035;
-                const offset = 0.015 + pleatFold;
+                const px = pCenter.x + sideDir.x * sideOff + outNorm.x * (0.006 + pleat);
+                const py = pCenter.y + sideDir.y * sideOff + outNorm.y * (0.006 + pleat);
+                const pz = pCenter.z + sideDir.z * sideOff + outNorm.z * (0.006 + pleat);
 
                 const idx = r * (cols + 1) + c;
-                positions[idx * 3] = snapX + nx * offset;
-                positions[idx * 3 + 1] = snapY + ny * offset;
-                positions[idx * 3 + 2] = snapZ + nz * offset;
+                positions[idx * 3] = px;
+                positions[idx * 3 + 1] = py;
+                positions[idx * 3 + 2] = pz;
 
                 uvs[idx * 2] = u;
                 uvs[idx * 2 + 1] = 1 - v;
 
-                skinIndices[idx * 4] = bSIdx.getX(bestIdx);
-                skinIndices[idx * 4 + 1] = bSIdx.getY(bestIdx);
-                skinIndices[idx * 4 + 2] = bSIdx.getZ(bestIdx);
-                skinIndices[idx * 4 + 3] = bSIdx.getW(bestIdx);
+                const wS2 = smoothStep(v, 0.25, 0.75);
+                const wS1 = (1 - wS2) * smoothStep(v, 0.05, 0.45);
+                const wH = Math.max(0, 1 - wS2 - wS1);
 
-                skinWeights[idx * 4] = bSWgt.getX(bestIdx);
-                skinWeights[idx * 4 + 1] = bSWgt.getY(bestIdx);
-                skinWeights[idx * 4 + 2] = bSWgt.getZ(bestIdx);
-                skinWeights[idx * 4 + 3] = bSWgt.getW(bestIdx);
+                const k = idx * 4;
+                skinIndices[k] = idxMap.Hips >= 0 ? idxMap.Hips : 0;
+                skinIndices[k + 1] = idxMap.Spine1 >= 0 ? idxMap.Spine1 : 0;
+                skinIndices[k + 2] = idxMap.Spine2 >= 0 ? idxMap.Spine2 : 0;
+                skinWeights[k] = wH;
+                skinWeights[k + 1] = wS1;
+                skinWeights[k + 2] = wS2;
             }
         }
 
@@ -1333,27 +1559,8 @@ export class Sandhya3DEngine {
             }
         }
 
-        // Smooth snapped chest pallu vertices cleanly (eliminating jacket lapel triangle jaggedness)
-        const smoothed = new Float32Array(positions.length);
-        for (let pass = 0; pass < 3; pass++) {
-            smoothed.set(positions);
-            for (let r = 1; r < rows; r++) {
-                for (let c = 1; c < cols; c++) {
-                    const idx = (r * (cols + 1) + c) * 3;
-                    const up = ((r - 1) * (cols + 1) + c) * 3;
-                    const dn = ((r + 1) * (cols + 1) + c) * 3;
-                    const lt = (r * (cols + 1) + (c - 1)) * 3;
-                    const rt = (r * (cols + 1) + (c + 1)) * 3;
-                    for (let k = 0; k < 3; k++) {
-                        smoothed[idx + k] = (positions[up + k] + positions[dn + k] + positions[lt + k] + positions[rt + k]) * 0.25;
-                    }
-                }
-            }
-            positions.set(smoothed);
-        }
-
         const palluGeom = new THREE.BufferGeometry();
-        palluGeom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        palluGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         palluGeom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         palluGeom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
         palluGeom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
@@ -1362,37 +1569,33 @@ export class Sandhya3DEngine {
 
         this.chestPalluMesh = new THREE.SkinnedMesh(palluGeom, this.palluBorderMaterial);
         this.chestPalluMesh.frustumCulled = false;
-        this.chestPalluMesh.bind(body.skeleton, body.bindMatrix);
-        (body.parent || this.avatarRoot).add(this.chestPalluMesh);
+        this.chestPalluMesh.bind(skel, bindMatrix);
+        parentGroup.add(this.chestPalluMesh);
     }
 
     _attachSurfaceExactJewelry() {
         const goldMat = new THREE.MeshStandardMaterial({
-            color: '#ecc054',
-            roughness: 0.25,
-            metalness: 0.88
+            color: '#e6b84c',
+            roughness: 0.28,
+            metalness: 0.85
         });
         const rubyMat = new THREE.MeshStandardMaterial({
-            color: '#9e0a1e',
-            roughness: 0.18,
-            metalness: 0.15,
-            emissive: '#280107',
-            emissiveIntensity: 0.28
+            color: '#940a1c',
+            roughness: 0.22,
+            metalness: 0.12,
+            emissive: '#220106',
+            emissiveIntensity: 0.22
         });
 
-        // 1. Delicate Gold Kamarbandh waist chain at Hips
+        // Subtle waist chain hugging the saree waist rim
         if (this.bones.Hips) {
-            const belt = new THREE.Mesh(
-                new THREE.TorusGeometry(0.152, 0.005, 8, 36),
-                goldMat
-            );
+            const belt = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.0042, 8, 36), goldMat);
             belt.rotation.x = Math.PI / 2;
-            belt.scale.set(1.04, 0.82, 1);
-            belt.position.set(0, 0.036, 0.012);
+            belt.scale.set(1.04, 0.76, 1);
+            belt.position.set(0, 0.015, 0.002);
             this.bones.Hips.add(belt);
         }
 
-        // 2. Surface-snapped Ruby Bindi + Gold Jhumkas on Head_Mesh
         const head = this.bones.Head;
         if (head && this.bones.LeftEye && this.bones.RightEye) {
             const pHead = new THREE.Vector3();
@@ -1414,67 +1617,54 @@ export class Sandhya3DEngine {
                     const hz = hPos.getZ(i);
                     if (Math.abs(hx) < 0.008 && Math.abs(hy - browY) < 0.008 && hz > bestZ) {
                         bestZ = hz;
-                        bindiWorld.set(hx, hy, hz + 0.002);
+                        bindiWorld.set(hx, hy, hz + 0.0018);
                     }
                 }
             }
 
-            const bindi = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 12, 12), rubyMat);
+            const bindi = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 12, 12), rubyMat);
             bindi.scale.set(1, 1.15, 0.42);
             bindi.position.copy(bindiWorld).sub(pHead);
             head.add(bindi);
 
-            // Jhumka earrings tucked neatly beside realistic Avaturn earlobes
             const earY = (pLEye.y + pREye.y) * 0.5 - pHead.y - 0.026;
             const earZ = pLEye.z - pHead.z - 0.068;
             this.leftJhumka = this._createJhumkaMesh(goldMat, rubyMat);
-            this.leftJhumka.position.set(0.073, earY, earZ);
+            this.leftJhumka.position.set(0.072, earY, earZ);
             head.add(this.leftJhumka);
 
             this.rightJhumka = this._createJhumkaMesh(goldMat, rubyMat);
-            this.rightJhumka.position.set(-0.073, earY, earZ);
+            this.rightJhumka.position.set(-0.072, earY, earZ);
             head.add(this.rightJhumka);
         }
 
-        // 3. Delicate Gold Necklace on Neck / Collarbone
         if (this.bones.Neck) {
-            const choker = new THREE.Mesh(
-                new THREE.TorusGeometry(0.056, 0.0042, 8, 28),
-                goldMat
-            );
+            const choker = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.0038, 8, 28), goldMat);
             choker.rotation.x = Math.PI / 2 + 0.24;
-            choker.position.set(0, -0.028, 0.016);
+            choker.position.set(0, -0.028, 0.014);
             this.bones.Neck.add(choker);
 
-            const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.009, 0), rubyMat);
+            const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.008, 0), rubyMat);
             pendant.scale.set(0.85, 1.35, 0.5);
-            pendant.position.set(0, -0.044, 0.068);
+            pendant.position.set(0, -0.044, 0.066);
             this.bones.Neck.add(pendant);
         }
 
-        // 4. Delicate Gold Bangles near Left & Right Wrists
         ['LeftForeArm', 'RightForeArm'].forEach((bName) => {
             const arm = this.bones[bName];
             if (!arm) return;
             for (let k = 0; k < 3; k++) {
-                const bangle = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.028, 0.0026, 8, 20),
-                    goldMat
-                );
+                const bangle = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0024, 8, 20), goldMat);
                 bangle.rotation.x = Math.PI / 2;
-                bangle.position.set(0, 0.225 + k * 0.008, 0);
+                bangle.position.set(0, 0.225 + k * 0.0075, 0);
                 arm.add(bangle);
             }
         });
 
-        // 5. Delicate Gold Anklets (Payal) above barefoot Avaturn ankles
         ['LeftFoot', 'RightFoot'].forEach((fName) => {
             const foot = this.bones[fName];
             if (!foot) return;
-            const payal = new THREE.Mesh(
-                new THREE.TorusGeometry(0.042, 0.0028, 8, 24),
-                goldMat
-            );
+            const payal = new THREE.Mesh(new THREE.TorusGeometry(0.041, 0.0024, 8, 24), goldMat);
             payal.rotation.x = Math.PI / 2;
             payal.position.set(0, 0.015, 0);
             foot.add(payal);
@@ -1483,18 +1673,18 @@ export class Sandhya3DEngine {
 
     _createJhumkaMesh(goldMat, rubyMat) {
         const g = new THREE.Group();
-        const stud = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 8), rubyMat);
-        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.015, 12, 1, true), goldMat);
-        bell.position.y = -0.012;
-        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.003, 8, 8), goldMat);
-        bead.position.y = -0.020;
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 8), rubyMat);
+        const bell = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.014, 12, 1, true), goldMat);
+        bell.position.y = -0.011;
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 8, 8), goldMat);
+        bead.position.y = -0.019;
         g.add(stud, bell, bead);
         return g;
     }
 
     _attachMakeupAndEatingProps() {
-        const goldMat = new THREE.MeshStandardMaterial({ color: '#eec45a', roughness: 0.25, metalness: 0.85 });
-        const glassMat = new THREE.MeshStandardMaterial({ color: '#dfeeff', roughness: 0.05, metalness: 0.96 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: '#e6b84c', roughness: 0.28, metalness: 0.85 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: '#dfeeff', roughness: 0.06, metalness: 0.94 });
         const woodMat = new THREE.MeshStandardMaterial({ color: '#5c1922', roughness: 0.45, metalness: 0.2 });
 
         this.makeupMirror = new THREE.Group();
@@ -1527,10 +1717,7 @@ export class Sandhya3DEngine {
         if (this.bones.RightHand) this.bones.RightHand.add(this.makeupBrush);
 
         this.eatBowl = new THREE.Group();
-        const bowl = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.052, 0.034, 0.038, 18, 1, false),
-            goldMat
-        );
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.034, 0.038, 18, 1, false), goldMat);
         const food = new THREE.Mesh(
             new THREE.SphereGeometry(0.044, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
             new THREE.MeshStandardMaterial({ color: '#e6a346', roughness: 0.65 })
@@ -1555,28 +1742,28 @@ export class Sandhya3DEngine {
     }
 
     _setupClothAndHairPhysics() {
-        // Real Verlet cloth trailing pallu continuing seamlessly from behind LeftShoulder
         this.palluSim = new VerletClothRibbon({
             cols: 9,
             rows: 15,
-            width: 0.24,
-            length: 0.82,
+            width: 0.22,
+            length: 0.78,
             material: this.palluBorderMaterial,
             stiffness: 5,
-            damping: 0.964,
-            gravity: -5.6
+            damping: 0.96,
+            gravity: -6.2
         });
         this.scene.add(this.palluSim.mesh);
 
         const headInv = this.bindWorldQuats.Head ? this.bindWorldQuats.Head.clone().invert() : new THREE.Quaternion();
-        this.hairSim = new VerletHairSystem(this.scene, this.bones.Head, headInv);
+        this.hairSim = new VerletHairSystem(this.scene, this.bones.Head, headInv, this.hairCardTexture);
     }
 
     _pickNextWalkTarget() {
         const aspect = this.camera ? this.camera.aspect : 1.6;
-        const maxX = clamp(aspect * 0.92, 1.15, 1.85);
-        const nextX = (this.rootPos.x > 0 ? -1 : 1) * (0.55 + Math.random() * (maxX - 0.55));
-        const nextZ = (Math.random() - 0.5) * 0.60;
+        // Stay cleanly within the open central stage between left and right HUD cards
+        const maxX = clamp(aspect * 0.50, 0.55, 0.88);
+        const nextX = (this.rootPos.x > 0 ? -1 : 1) * (0.35 + Math.random() * (maxX - 0.35));
+        const nextZ = (Math.random() - 0.5) * 0.50;
         this.walkTarget.set(nextX, 0, nextZ);
     }
 
@@ -1622,6 +1809,41 @@ export class Sandhya3DEngine {
         }
     }
 
+    _updateNaturalFingers(dt) {
+        // Gently curl fingers so palms look naturally relaxed instead of rigid T-pose planks
+        const isMudra = this.activity === 'meditating';
+        const isHold = this.activity === 'makeup' || this.activity === 'eating';
+        const curlBase = isHold ? 0.55 : (isMudra ? 0.25 : 0.34);
+
+        ['Left', 'Right'].forEach((side) => {
+            const sgn = side === 'Left' ? 1 : -1;
+            const fingers = [
+                ['Thumb', isMudra ? 0.32 : 0.16],
+                ['Index', isMudra ? 0.55 : curlBase * 0.85],
+                ['Middle', isMudra ? 0.12 : curlBase],
+                ['Ring', isMudra ? 0.12 : curlBase * 1.1],
+                ['Pinky', isMudra ? 0.12 : curlBase * 1.15]
+            ];
+            fingers.forEach(([fname, amt]) => {
+                for (let j = 1; j <= 3; j++) {
+                    const b = this.bones[`${side}Hand${fname}${j}`];
+                    const bind = this.bindQuats[`${side}Hand${fname}${j}`];
+                    if (!b || !bind) continue;
+                    // Curl fingers softly inward along local finger flexion axis
+                    const curl = amt * (j === 1 ? 0.7 : 1.0);
+                    if (fname === 'Thumb') {
+                        this._tempEuler.set(curl * 0.5, 0, sgn * curl * 0.6, 'XYZ');
+                    } else {
+                        this._tempEuler.set(curl, 0, 0, 'XYZ');
+                    }
+                    this._tempQuat.setFromEuler(this._tempEuler);
+                    this._targetQuat.copy(bind).multiply(this._tempQuat);
+                    b.quaternion.slerp(this._targetQuat, 1 - Math.exp(-8 * dt));
+                }
+            });
+        });
+    }
+
     _setMorph(name, value) {
         this.morphValues[name] = value;
         for (let i = 0; i < this.morphMeshes.length; i++) {
@@ -1634,17 +1856,11 @@ export class Sandhya3DEngine {
     }
 
     _updateAutonomousLife(dt) {
-        // When interacting with user (listening/thinking/speaking/executing), pause roaming & attend gracefully
         if (this.phase !== 'idle') {
-            if (this.activity !== 'idle') {
-                this.activity = 'idle';
-            }
+            if (this.activity !== 'idle') this.activity = 'idle';
             return;
         }
-        // Respect explicit spoken action requests for ~16 seconds before resuming autonomous habits
-        if (this.elapsed < this.manualOverrideUntil) {
-            return;
-        }
+        if (this.elapsed < this.manualOverrideUntil) return;
 
         if (this.elapsed >= this.autoNextSwitchAt) {
             this.autoIdx = (this.autoIdx + 1) % AUTONOMOUS_SEQUENCE.length;
@@ -1662,6 +1878,7 @@ export class Sandhya3DEngine {
         if (this.makeupBrush) this.makeupBrush.visible = isMakeup;
         if (this.eatBowl) this.eatBowl.visible = isEating;
         if (this.eatSpoon) this.eatSpoon.visible = isEating;
+        if (this.pettiMesh) this.pettiMesh.visible = (this.activity !== 'meditating');
     }
 
     _updateLocomotionAndRoot(dt) {
@@ -1702,7 +1919,7 @@ export class Sandhya3DEngine {
             this.rootYaw = expDamp(this.rootYaw, clamp(vx * 3.8, -0.62, 0.62), 4.5, dt);
         } else if (this.activity === 'meditating') {
             this.rootPos.x = expDamp(this.rootPos.x, 0, 4, dt);
-            this.rootPos.y = expDamp(this.rootPos.y, 0.24 + Math.sin(t * 1.45) * 0.045, 5, dt);
+            this.rootPos.y = expDamp(this.rootPos.y, 0.24 + Math.sin(t * 1.45) * 0.04, 5, dt);
             this.rootPos.z = expDamp(this.rootPos.z, 0.14, 4, dt);
             this.rootYaw = expDamp(this.rootYaw, 0, 5, dt);
         } else if (this.activity === 'sleeping') {
@@ -1717,7 +1934,7 @@ export class Sandhya3DEngine {
             this.rootPos.z = expDamp(this.rootPos.z, 0.08, 4, dt);
             this.rootYaw = expDamp(this.rootYaw, Math.sin(t * 1.9) * 0.32, 5, dt);
         } else {
-            const driftX = this.phase === 'speaking' ? Math.sin(t * 0.55) * 0.05 : 0;
+            const driftX = this.phase === 'speaking' ? Math.sin(t * 0.55) * 0.04 : 0;
             this.rootPos.x = expDamp(this.rootPos.x, driftX, 3.5, dt);
             this.rootPos.y = expDamp(this.rootPos.y, 0, 5, dt);
             this.rootPos.z = expDamp(this.rootPos.z, 0.1, 4, dt);
@@ -1738,6 +1955,12 @@ export class Sandhya3DEngine {
         const isWalking = this.activity === 'walking' && this.walkPauseTimer <= 0;
         const isDancing = this.activity === 'dancing';
 
+        // Smoothly drive lotus-lap morphTarget on saree skirt during meditation
+        this.lotusBlend = expDamp(this.lotusBlend, this.activity === 'meditating' ? 1.0 : 0.0, 5.5, dt);
+        if (this.sareeSkirtMesh && this.sareeSkirtMesh.morphTargetInfluences) {
+            this.sareeSkirtMesh.morphTargetInfluences[0] = this.lotusBlend;
+        }
+
         if (this.mixer && ((isWalking && this.walkAction) || (isDancing && this.danceAction))) {
             this.walkWeight = expDamp(this.walkWeight, isWalking && this.walkAction ? 1 : 0, 8.0, dt);
             this.danceWeight = expDamp(this.danceWeight, isDancing && this.danceAction ? 1 : 0, 7.0, dt);
@@ -1745,6 +1968,7 @@ export class Sandhya3DEngine {
             if (this.danceAction) this.danceAction.setEffectiveWeight(this.danceWeight);
             this.mixer.update(dt);
             this._setBoneOffset('Head', -this.pointer.y * 0.12, this.pointer.x * 0.18, 0, 0.45, 5, dt);
+            this._updateNaturalFingers(dt);
             return;
         }
 
@@ -1764,11 +1988,11 @@ export class Sandhya3DEngine {
             this._setBoneOffset('Neck', 0.04, 0, 0, 1, 6, dt);
             this._setBoneOffset('Head', 0.08, Math.sin(t * 0.45) * 0.04, 0, 1, 5, dt);
 
-            // Downward-sloped seated Padmasana thighs so the saree drapes over her lap without opening upward
-            this._aimLimbChain('LeftUpLeg', 'LeftLeg', [0.64, -0.34, 0.68], [-0.82, -0.30, 0.48], 6.5, dt);
-            this._aimLimbChain('RightUpLeg', 'RightLeg', [-0.64, -0.34, 0.68], [0.82, -0.30, 0.48], 6.5, dt);
-            this._aimLimbChain('LeftArm', 'LeftForeArm', [0.42, -0.74, 0.52], [-0.10, -0.32, 0.94], 6.5, dt);
-            this._aimLimbChain('RightArm', 'RightForeArm', [-0.42, -0.74, 0.52], [0.10, -0.32, 0.94], 6.5, dt);
+            this._aimLimbChain('LeftUpLeg', 'LeftLeg', [0.58, -0.44, 0.68], [-0.82, -0.34, 0.46], 6.5, dt);
+            this._aimLimbChain('RightUpLeg', 'RightLeg', [-0.58, -0.44, 0.68], [0.82, -0.34, 0.46], 6.5, dt);
+            this._aimLimbChain('LeftArm', 'LeftForeArm', [0.36, -0.78, 0.50], [-0.08, -0.36, 0.92], 6.5, dt);
+            this._aimLimbChain('RightArm', 'RightForeArm', [-0.36, -0.78, 0.50], [0.08, -0.36, 0.92], 6.5, dt);
+            this._updateNaturalFingers(dt);
             return;
         }
 
@@ -1788,6 +2012,7 @@ export class Sandhya3DEngine {
             const flap = Math.sin(t * 2.8) * 0.10;
             this._aimLimbChain('LeftArm', 'LeftForeArm', [0.68, -0.52 + flap, -0.50], [0.58, -0.48 + flap, -0.65], 6.5, dt);
             this._aimLimbChain('RightArm', 'RightForeArm', [-0.68, -0.52 - flap, -0.50], [-0.58, -0.48 - flap, -0.65], 6.5, dt);
+            this._updateNaturalFingers(dt);
             return;
         }
 
@@ -1804,6 +2029,7 @@ export class Sandhya3DEngine {
             this._aimLimbChain('RightUpLeg', 'RightLeg', [-0.05, -0.94, 0.32], [-0.02, -0.94, -0.32], 5.5, dt);
             this._aimLimbChain('LeftArm', 'LeftForeArm', [0.22, -0.88, 0.42], [-0.45, 0.32, 0.82], 5.5, dt);
             this._aimLimbChain('RightArm', 'RightForeArm', [-0.25, -0.90, 0.34], [0.22, -0.52, 0.82], 5.5, dt);
+            this._updateNaturalFingers(dt);
             return;
         }
 
@@ -1821,6 +2047,7 @@ export class Sandhya3DEngine {
 
             this._aimLimbChain('LeftArm', 'LeftForeArm', [0.28, -0.52, 0.80], [-0.14, 0.86, 0.48], 7.5, dt);
             this._aimLimbChain('RightArm', 'RightForeArm', [-0.28, -0.48, 0.82], [0.18 + dab, 0.88 + Math.abs(dab) * 0.3, 0.42], 7.5, dt);
+            this._updateNaturalFingers(dt);
             return;
         }
 
@@ -1847,12 +2074,14 @@ export class Sandhya3DEngine {
                 8.0,
                 dt
             );
+            this._updateNaturalFingers(dt);
             return;
         }
 
+        // Standing Idle / Listening / Speaking: poised feminine stance (arms closer & softly curved beside hips)
         const speakingEnergy = this.phase === 'speaking' ? clamp(vocal.level * 1.4, 0.2, 1.0) : 0;
-        const listeningTilt = this.phase === 'listening' ? 0.07 : 0;
-        const sway = Math.sin(t * 0.85) * 0.025;
+        const listeningTilt = this.phase === 'listening' ? 0.06 : 0;
+        const sway = Math.sin(t * 0.85) * 0.022;
 
         this._setBoneOffset('Hips', 0, Math.sin(t * 0.6) * 0.04, sway, 1, 6, dt);
         this._setBoneOffset('Spine', 0.02, 0, -sway * 0.4, 1, 6, dt);
@@ -1863,35 +2092,36 @@ export class Sandhya3DEngine {
         const speakNod = speakingEnergy * Math.sin(t * 5.2) * 0.055;
         this._setBoneOffset(
             'Head',
-            0.03 - this.pointer.y * 0.13 + speakNod,
-            this.pointer.x * 0.20 + Math.sin(t * 0.5) * 0.04,
+            0.03 - this.pointer.y * 0.12 + speakNod,
+            this.pointer.x * 0.19 + Math.sin(t * 0.5) * 0.04,
             listeningTilt + Math.sin(t * 1.3) * speakingEnergy * 0.04,
             1,
             6.5,
             dt
         );
 
-        this._aimLimbChain('LeftUpLeg', 'LeftLeg', [0.03, -0.99, 0.03], [0.02, -0.99, -0.04], 6, dt);
-        this._aimLimbChain('RightUpLeg', 'RightLeg', [-0.03, -0.99, -0.02], [-0.02, -0.99, -0.04], 6, dt);
+        this._aimLimbChain('LeftUpLeg', 'LeftLeg', [0.025, -0.99, 0.03], [0.02, -0.99, -0.04], 6, dt);
+        this._aimLimbChain('RightUpLeg', 'RightLeg', [-0.025, -0.99, -0.02], [-0.02, -0.99, -0.04], 6, dt);
 
         const g1 = speakingEnergy * Math.sin(t * 3.1) * 0.28;
         const g2 = speakingEnergy * Math.cos(t * 2.4) * 0.24;
         this._aimLimbChain(
             'LeftArm',
             'LeftForeArm',
-            [0.24, -0.94 + speakingEnergy * 0.22, 0.16 + speakingEnergy * 0.38],
-            [0.12 - speakingEnergy * 0.36, -0.82 + speakingEnergy * 0.92 + g2 * 0.4, 0.52 + speakingEnergy * 0.4],
+            [0.14, -0.97 + speakingEnergy * 0.25, 0.12 + speakingEnergy * 0.42],
+            [0.06 - speakingEnergy * 0.38, -0.92 + speakingEnergy * 1.02 + g2 * 0.4, 0.32 + speakingEnergy * 0.45],
             6.5,
             dt
         );
         this._aimLimbChain(
             'RightArm',
             'RightForeArm',
-            [-0.24, -0.94 + speakingEnergy * 0.22, 0.16 + speakingEnergy * 0.38],
-            [-0.12 + speakingEnergy * 0.36, -0.82 + speakingEnergy * 0.92 + g1 * 0.4, 0.52 + speakingEnergy * 0.4],
+            [-0.14, -0.97 + speakingEnergy * 0.25, 0.12 + speakingEnergy * 0.42],
+            [-0.06 + speakingEnergy * 0.38, -0.92 + speakingEnergy * 1.02 + g1 * 0.4, 0.32 + speakingEnergy * 0.45],
             6.5,
             dt
         );
+        this._updateNaturalFingers(dt);
     }
 
     _updateFaceEyesAndLipSync(dt, vocal) {
@@ -1918,19 +2148,17 @@ export class Sandhya3DEngine {
             }
         }
 
-        // Drive Head_Mesh, EyeAO_Mesh, Eyelash_Mesh, AND Eye_Mesh cleanly in unison
         this._setMorph('eyeBlinkLeft', this.blinkAmount);
         this._setMorph('eyeBlinkRight', this.blinkAmount);
         this._setMorph('eyesClosed', this.blinkAmount);
 
-        const saccadeX = Math.sin(t * 1.9) * 0.018;
-        const saccadeY = Math.cos(t * 2.7) * 0.012;
+        const saccadeX = Math.sin(t * 1.9) * 0.016;
+        const saccadeY = Math.cos(t * 2.7) * 0.010;
         const gazeX = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0 : this.pointer.x * 0.14 + saccadeX;
         const gazeY = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0.08 : -this.pointer.y * 0.10 + saccadeY;
         this._setBoneOffset('LeftEye', gazeY, gazeX, 0, 1, 12, dt);
         this._setBoneOffset('RightEye', gazeY, gazeX, 0, 1, 12, dt);
 
-        // Also update Avaturn Eye_Mesh gaze morphs subtly for sharp iris parallax
         this._setMorph('eyeLookInLeft', clamp(-gazeX * 1.8, 0, 0.5));
         this._setMorph('eyeLookOutLeft', clamp(gazeX * 1.8, 0, 0.5));
         this._setMorph('eyeLookOutRight', clamp(-gazeX * 1.8, 0, 0.5));
@@ -2009,8 +2237,8 @@ export class Sandhya3DEngine {
 
         const breezeFactor = this.activity === 'flying' ? 2.2 : (this.activity === 'walking' ? 1.4 : 0.8);
         this._windVec.set(
-            -this.rootVel.x * 5.0 + Math.sin(this.elapsed * 1.4) * 1.1 * breezeFactor,
-            -this.rootVel.y * 2.5 + (this.activity === 'flying' ? 1.3 : 0.15),
+            -this.rootVel.x * 5.0 + Math.sin(this.elapsed * 1.4) * 1.0 * breezeFactor,
+            -this.rootVel.y * 2.5 + (this.activity === 'flying' ? 1.3 : 0.12),
             -this.rootVel.z * 5.0 - (this.activity === 'flying' ? 3.0 : 0.85) * breezeFactor
         );
 
@@ -2022,11 +2250,11 @@ export class Sandhya3DEngine {
             this.palluSim.step(
                 dt,
                 (u, _r, out) => {
-                    const spread = (u - 0.5) * 0.22;
+                    const spread = (u - 0.5) * 0.20;
                     out.set(
-                        this._tempVecA.x + cosY * spread - sinY * 0.07,
-                        this._tempVecA.y + 0.028 - Math.abs(u - 0.5) * 0.025,
-                        this._tempVecA.z - sinY * spread - cosY * 0.07
+                        this._tempVecA.x + cosY * spread - sinY * 0.075,
+                        this._tempVecA.y + 0.025 - Math.abs(u - 0.5) * 0.02,
+                        this._tempVecA.z - sinY * spread - cosY * 0.075
                     );
                 },
                 this._windVec,
@@ -2082,11 +2310,6 @@ export class Sandhya3DEngine {
         if (this._resizeObserver) this._resizeObserver.disconnect();
         if (this.renderer) this.renderer.dispose();
     }
-}
-
-function smoothStep(x, edge0, edge1) {
-    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
-    return t * t * (3 - 2 * t);
 }
 
 function initSandhya3D() {
