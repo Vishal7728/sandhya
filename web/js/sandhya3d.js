@@ -704,20 +704,20 @@ export class Sandhya3DEngine {
         this.scene.environmentIntensity = 0.52;
         pmrem.dispose();
 
-        // Natural soft portrait studio lighting (warm skin accuracy, rich silk depth)
-        const hemi = new THREE.HemisphereLight('#fffaf2', '#2b1e1b', 0.68);
+        // Warm devotional portrait lighting with controlled highlights and a soft gold rim.
+        const hemi = new THREE.HemisphereLight('#fff4e8', '#241411', 0.78);
         this.scene.add(hemi);
 
-        const keyLight = new THREE.DirectionalLight('#fff5e8', 1.48);
-        keyLight.position.set(2.0, 3.2, 3.4);
+        const keyLight = new THREE.DirectionalLight('#ffe3c7', 1.65);
+        keyLight.position.set(1.7, 3.6, 4.0);
         this.scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight('#e3eeff', 0.65);
-        fillLight.position.set(-2.5, 1.8, 2.5);
+        const fillLight = new THREE.DirectionalLight('#f3d9cc', 0.48);
+        fillLight.position.set(-2.8, 1.6, 2.8);
         this.scene.add(fillLight);
 
-        const rimLight = new THREE.DirectionalLight('#ffda8c', 0.88);
-        rimLight.position.set(-0.5, 2.6, -2.9);
+        const rimLight = new THREE.DirectionalLight('#ffd27a', 0.72);
+        rimLight.position.set(-0.8, 2.8, -3.0);
         this.scene.add(rimLight);
 
         this._resizeObserver = new ResizeObserver(() => this._handleResize());
@@ -908,11 +908,15 @@ export class Sandhya3DEngine {
             side: THREE.DoubleSide
         });
 
-        this.forearmSkinMaterial = new THREE.MeshStandardMaterial({
-            color: '#cca086',
-            roughness: 0.62,
+        // Warm medium-brown complexion with a soft, natural satin response.
+        this.forearmSkinMaterial = new THREE.MeshPhysicalMaterial({
+            color: '#b97858',
+            roughness: 0.72,
             metalness: 0.0,
-            envMapIntensity: 0.34
+            sheen: 0.12,
+            sheenRoughness: 0.88,
+            sheenColor: new THREE.Color('#d99a78'),
+            envMapIntensity: 0.28
         });
 
         this.petticoatMaterial = new THREE.MeshStandardMaterial({
@@ -939,19 +943,26 @@ export class Sandhya3DEngine {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             mats.forEach((mat) => {
                 if (obj.name === 'Head_Mesh' || obj.name === 'Body_Mesh') {
-                    // Warm matte realistic human skin (eliminate plastic highlight)
-                    mat.roughness = Math.max(0.56, mat.roughness || 0.56);
+                    // Retain facial/base maps while warming the complexion and softening highlights.
+                    mat.color.set('#b97858');
+                    mat.roughness = 0.70;
                     mat.metalness = 0.0;
-                    mat.envMapIntensity = 0.40;
+                    mat.envMapIntensity = 0.30;
+                    if ('sheen' in mat) {
+                        mat.sheen = 0.10;
+                        mat.sheenRoughness = 0.9;
+                        mat.sheenColor = new THREE.Color('#d99a78');
+                    }
+                    mat.needsUpdate = true;
                 } else if (obj.name === 'avaturn_hair_0' || obj.name === 'avaturn_hair_1') {
-                    mat.color.set('#3d251b');
-                    mat.roughness = 0.52;
-                    mat.metalness = 0.06;
-                    mat.envMapIntensity = 0.55;
+                    mat.color.set('#211511');
+                    mat.roughness = 0.58;
+                    mat.metalness = 0.0;
+                    mat.envMapIntensity = 0.38;
                 } else if (obj.name === 'Eye_Mesh') {
-                    mat.roughness = 0.08;
-                    mat.metalness = 0.02;
-                    mat.envMapIntensity = 0.9;
+                    mat.roughness = 0.12;
+                    mat.metalness = 0.0;
+                    mat.envMapIntensity = 0.55;
                 }
             });
         });
