@@ -2,10 +2,63 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SITUATION_EXPRESSIONS, SITUATION_BY_ID, matchSituationExpression } from './situation-expressions.js';
 
 const MODEL_URL = '/vendor/3d/talkinghead/avatars/avaturn.glb';
 const WALK_FBX_URL = '/vendor/3d/talkinghead/animations/walking.fbx';
 const DANCE_FBX_URL = '/vendor/3d/talkinghead/animations/dance.fbx';
+
+const EMOTION_PROFILES = {
+    calm:       { baseMood: 'calm',       smile: -0.22, browRaise: -0.04, browAsym:  0.00, browFurrow: 0.06, eyeOpen: -0.06, cheekLift: 0.00, lipPurse: 0.00, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest:  0.00, tilt:  0.000, yaw:  0.00, pitch:  0.00, ledColor: [0.42, 0.80, 1.00], ledMix: 0.34, ledSpeed: 0.75, ledPattern: 0 },
+    warm:       { baseMood: 'warm',       smile:  0.30, browRaise:  0.14, browAsym:  0.04, browFurrow: 0.00, eyeOpen:  0.06, cheekLift: 0.30, lipPurse: 0.00, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest:  0.00, tilt:  0.016, yaw:  0.00, pitch:  0.00, ledColor: [1.00, 0.76, 0.42], ledMix: 0.48, ledSpeed: 1.00, ledPattern: 0 },
+    happy:      { baseMood: 'happy',      smile:  0.78, browRaise:  0.30, browAsym:  0.06, browFurrow: 0.00, eyeOpen: -0.16, cheekLift: 0.85, lipPurse: 0.00, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest:  0.12, tilt:  0.024, yaw:  0.04, pitch: -0.02, ledColor: [1.00, 0.64, 0.44], ledMix: 0.64, ledSpeed: 1.35, ledPattern: 1 },
+    playful:    { baseMood: 'playful',    smile:  0.58, browRaise:  0.24, browAsym:  0.58, browFurrow: 0.00, eyeOpen:  0.10, cheekLift: 0.60, lipPurse: 0.08, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest:  0.06, tilt:  0.038, yaw:  0.10, pitch: -0.02, ledColor: [1.00, 0.40, 0.78], ledMix: 0.66, ledSpeed: 1.45, ledPattern: 1 },
+    curious:    { baseMood: 'curious',    smile: -0.08, browRaise:  0.50, browAsym:  0.68, browFurrow: 0.00, eyeOpen:  0.42, cheekLift: 0.05, lipPurse: 0.06, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest: -0.06, tilt:  0.040, yaw:  0.12, pitch: -0.04, ledColor: [0.18, 0.96, 1.00], ledMix: 0.66, ledSpeed: 1.25, ledPattern: 2 },
+    thoughtful: { baseMood: 'thoughtful', smile: -0.34, browRaise: -0.14, browAsym: -0.24, browFurrow: 0.48, eyeOpen: -0.12, cheekLift: 0.00, lipPurse: 0.18, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest: -0.10, tilt: -0.028, yaw:  0.22, pitch: -0.10, ledColor: [0.54, 0.46, 1.00], ledMix: 0.62, ledSpeed: 0.80, ledPattern: 0 },
+    focused:    { baseMood: 'focused',    smile: -0.40, browRaise: -0.20, browAsym:  0.00, browFurrow: 0.64, eyeOpen:  0.16, cheekLift: 0.00, lipPurse: 0.14, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest: -0.08, tilt: -0.014, yaw:  0.00, pitch:  0.03, ledColor: [0.24, 0.66, 1.00], ledMix: 0.60, ledSpeed: 0.95, ledPattern: 0 },
+    empathetic: { baseMood: 'empathetic', smile: -0.18, browRaise:  0.24, browAsym:  0.12, browFurrow: 0.48, eyeOpen:  0.04, cheekLift: 0.10, lipPurse: 0.08, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest: -0.05, tilt:  0.030, yaw: -0.06, pitch:  0.04, ledColor: [0.86, 0.52, 1.00], ledMix: 0.62, ledSpeed: 0.78, ledPattern: 0 },
+    concerned:  { baseMood: 'concerned',  smile: -0.58, browRaise:  0.10, browAsym: -0.16, browFurrow: 0.76, eyeOpen:  0.20, cheekLift: 0.00, lipPurse: 0.22, wink: 0.0, mouthOpenRest: 0.00, mouthWideRest: -0.12, tilt: -0.022, yaw: -0.04, pitch:  0.04, ledColor: [1.00, 0.44, 0.34], ledMix: 0.66, ledSpeed: 1.30, ledPattern: 2 },
+    surprised:  { baseMood: 'surprised',  smile: -0.10, browRaise:  0.86, browAsym:  0.10, browFurrow: 0.00, eyeOpen:  0.84, cheekLift: 0.10, lipPurse: 0.34, wink: 0.0, mouthOpenRest: 0.14, mouthWideRest: -0.36, tilt: -0.015, yaw:  0.00, pitch: -0.06, ledColor: [0.56, 0.98, 1.00], ledMix: 0.76, ledSpeed: 1.65, ledPattern: 2 },
+};
+
+const MOOD_DEFAULT_SITUATION = {
+    calm: 'calm_neutral',
+    warm: 'warm_welcome',
+    happy: 'proud_achievement',
+    playful: 'playful_tease',
+    curious: 'raised_brow_question',
+    thoughtful: 'deep_philosophy',
+    focused: 'deep_concentration',
+    empathetic: 'vulnerable_listening',
+    concerned: 'serious_bad_news',
+    surprised: 'wow_shock',
+};
+
+const IDLE_MOOD_POOL = [
+    { id: 'calm_neutral', weight: 0.34, intensity: 0.76 },
+    { id: 'deep_philosophy', weight: 0.20, intensity: 0.70 },
+    { id: 'raised_brow_question', weight: 0.18, intensity: 0.68 },
+    { id: 'attentive_waiting', weight: 0.14, intensity: 0.72 },
+    { id: 'warm_welcome', weight: 0.09, intensity: 0.56 },
+    { id: 'playful_tease', weight: 0.05, intensity: 0.58 },
+];
+
+function createSoftLedSpriteTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0.0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.28, 'rgba(255,255,255,0.78)');
+    g.addColorStop(0.62, 'rgba(255,255,255,0.18)');
+    g.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
 
 const VALID_ACTIVITIES = new Set([
     'idle',
@@ -616,6 +669,41 @@ export class Sandhya3DEngine {
         this.blinkPhase = 0;
         this.lotusBlend = 0;
 
+        // Emotional & 100-Situation Expression State (starts in natural calm, NOT perpetual smile)
+        this.autoEmotionEnabled = true;
+        this.emotion = 'calm';
+        this.situationId = 'calm_neutral';
+        this.situationLabel = SITUATION_BY_ID.calm_neutral?.label || 'Calm Presence';
+        this.emotionIntensity = 0.78;
+        this._lastExternalEmotionAt = 0;
+        this._nextAutoMoodAt = 5.2;
+        this._cameraPreset = 'full';
+        this._snapshotMode = false;
+        this.expr = {
+            smile: -0.22,
+            browRaise: -0.04,
+            browAsym: 0.0,
+            browFurrow: 0.06,
+            eyeOpen: -0.06,
+            cheekLift: 0.0,
+            lipPurse: 0.0,
+            winkR: 0.0,
+            mouthOpenRest: 0.0,
+            mouthWideRest: 0.0,
+            tilt: 0.0,
+            yaw: 0.0,
+            pitch: 0.0,
+            ledR: 0.42,
+            ledG: 0.80,
+            ledB: 1.00,
+            ledMix: 0.34,
+            ledPulse: 0.16,
+            ledSpeed: 0.75,
+            ledPattern: 0,
+        };
+        this._ledColorTmp = new THREE.Color(0.42, 0.80, 1.00);
+        this._lastCssLedUpdate = 0;
+
         this.mouthSmooth = {
             jawOpen: 0,
             viseme_aa: 0,
@@ -658,9 +746,227 @@ export class Sandhya3DEngine {
     }
 
     setPhase(phase) {
-        this.phase = phase || 'idle';
+        const next = phase || 'idle';
+        const changed = this.phase !== next;
+        this.phase = next;
         if (this.phase !== 'idle' && this.activity === 'sleeping') {
             this.activity = 'idle';
+        }
+        if (changed) {
+            if (next === 'listening') {
+                this._setInternalEmotion('attentive_waiting', 0.74);
+            } else if (next === 'hearing') {
+                this._setInternalEmotion('raised_brow_question', 0.78);
+            } else if (next === 'verifying') {
+                this._setInternalEmotion('deep_concentration', 0.82);
+            } else if (next === 'executing') {
+                this._setInternalEmotion('confident_ready', 0.80);
+            } else if (next === 'rejected') {
+                this._setInternalEmotion('serious_bad_news', 0.90);
+            } else if (next === 'speaking') {
+                this.expr.ledPulse = Math.max(this.expr.ledPulse, 0.58);
+            } else if (next === 'idle') {
+                this._nextAutoMoodAt = this.elapsed + 3.2 + Math.random() * 2.5;
+            }
+        }
+    }
+
+    _getActiveProfile() {
+        return SITUATION_BY_ID[this.situationId] || EMOTION_PROFILES[this.emotion] || EMOTION_PROFILES.calm;
+    }
+
+    _setInternalEmotion(emotionOrSituationId, intensity = 0.78) {
+        const sit = SITUATION_BY_ID[emotionOrSituationId];
+        if (sit) {
+            const changed = this.situationId !== sit.id;
+            this.situationId = sit.id;
+            this.situationLabel = sit.label;
+            this.emotion = sit.baseMood;
+            this.emotionIntensity = clamp(intensity, 0, 1);
+            if (changed) {
+                this.expr.ledPulse = Math.max(this.expr.ledPulse, 0.88 * this.emotionIntensity);
+                this._syncLedCssVars(true);
+            }
+            return sit;
+        }
+        const key = EMOTION_PROFILES[emotionOrSituationId] ? emotionOrSituationId : 'calm';
+        const defaultId = MOOD_DEFAULT_SITUATION[key] || 'calm_neutral';
+        const defaultSit = SITUATION_BY_ID[defaultId] || EMOTION_PROFILES[key];
+        const changed = this.emotion !== key || this.situationId !== defaultId;
+        this.emotion = key;
+        this.situationId = defaultId;
+        this.situationLabel = defaultSit?.label || key;
+        this.emotionIntensity = clamp(intensity, 0, 1);
+        if (changed) {
+            this.expr.ledPulse = Math.max(this.expr.ledPulse, 0.84 * this.emotionIntensity);
+            this._syncLedCssVars(true);
+        }
+        return defaultSit;
+    }
+
+    setEmotion(emotion, intensity = 0.78) {
+        this._lastExternalEmotionAt = performance.now();
+        return this._setInternalEmotion(emotion, intensity);
+    }
+
+    setSituation(situationId, intensity = 0.86) {
+        return this.setEmotion(situationId, intensity);
+    }
+
+    reactToText(userText = '', replyText = '', fallbackMood = 'calm', intensity = 0.88) {
+        const sit = matchSituationExpression(userText, replyText, fallbackMood);
+        this.setSituation(sit.id, intensity);
+        return sit;
+    }
+
+    matchSituationExpression(userText = '', replyText = '', fallbackMood = 'calm') {
+        return matchSituationExpression(userText, replyText, fallbackMood);
+    }
+
+    getAllSituations() {
+        return SITUATION_EXPRESSIONS;
+    }
+
+    setAutoEmotion(enabled) {
+        this.autoEmotionEnabled = Boolean(enabled);
+    }
+
+    setCameraPreset(preset = 'full') {
+        this._cameraPreset = preset;
+        if (!this.camera) return;
+        if (preset === 'closeup' && this.bones.Head) {
+            const pHead = new THREE.Vector3();
+            this.bones.Head.getWorldPosition(pHead);
+            this.camera.fov = 28;
+            this.camera.position.set(pHead.x, pHead.y + 0.04, pHead.z + 1.02);
+            this.camera.lookAt(pHead.x, pHead.y - 0.05, pHead.z);
+            this.camera.updateProjectionMatrix();
+        } else {
+            this.camera.fov = 33;
+            this.camera.position.set(0, 0.92, 5.72);
+            this.camera.lookAt(0, 0.68, 0);
+            this.camera.updateProjectionMatrix();
+        }
+    }
+
+    /** Immediately snap facial morphs, wink, LED lights & render one frame (used by verification suite). */
+    snapToSituation(situationId, intensity = 0.88, options = {}) {
+        this._snapshotMode = true;
+        this.setSituation(situationId, intensity);
+        const prof = this._getActiveProfile();
+        const ei = this.emotionIntensity;
+        const smileScale = prof.smile >= 0 ? ei : (0.62 + 0.38 * ei);
+        const e = this.expr;
+
+        e.smile = prof.smile * smileScale;
+        e.browRaise = prof.browRaise * ei;
+        e.browAsym = (prof.browAsym || 0) * ei;
+        e.browFurrow = (prof.browFurrow || 0) * ei;
+        e.eyeOpen = (prof.eyeOpen || 0) * ei;
+        e.cheekLift = (prof.cheekLift || 0) * ei;
+        e.lipPurse = (prof.lipPurse || 0) * ei;
+        e.winkR = (prof.wink || 0) * ei;
+        e.mouthOpenRest = (prof.mouthOpenRest || 0) * ei;
+        e.mouthWideRest = (prof.mouthWideRest || 0) * ei;
+        e.tilt = (prof.tilt || 0) * ei;
+        e.yaw = (prof.yaw || 0) * ei;
+        e.pitch = (prof.pitch || 0) * ei;
+        e.ledR = prof.ledColor[0];
+        e.ledG = prof.ledColor[1];
+        e.ledB = prof.ledColor[2];
+        e.ledMix = prof.ledMix * (0.58 + 0.42 * ei);
+        e.ledSpeed = prof.ledSpeed || 1.0;
+        e.ledPattern = prof.ledPattern || 0;
+        e.ledPulse = 0.78;
+
+        // Clear any random active blink so snapshot captures true expression eyes (preserving intentional wink!)
+        this.blinkPhase = 0;
+        this.blinkAmount = 0;
+        this.blinkTimer = 10.0;
+
+        // Optionally simulate speaking mouth openness during verification
+        if (options.speakOpen && options.speakOpen > 0) {
+            this.mouthSmooth.jawOpen = options.speakOpen;
+            this.mouthSmooth.viseme_aa = options.speakOpen * 0.5;
+            this.mouthSmooth.viseme_O = 0;
+            this.mouthSmooth.viseme_E = 0;
+            this.mouthSmooth.viseme_I = 0;
+            this.mouthSmooth.viseme_U = 0;
+            this.mouthSmooth.viseme_PP = 0;
+        } else {
+            this.mouthSmooth.jawOpen = 0;
+            this.mouthSmooth.viseme_aa = 0;
+            this.mouthSmooth.viseme_O = 0;
+            this.mouthSmooth.viseme_E = 0;
+            this.mouthSmooth.viseme_I = 0;
+            this.mouthSmooth.viseme_U = 0;
+            this.mouthSmooth.viseme_PP = 0;
+        }
+
+        if (this.ready) {
+            // Reset root upright for clean face inspection
+            if (this._cameraPreset === 'closeup' && this.avatarGroup) {
+                this.rootPos.set(0, 0, 0);
+                this.rootYaw = e.yaw * 0.35;
+                this.avatarGroup.position.set(0, 0, 0);
+                this.avatarGroup.rotation.y = this.rootYaw;
+                if (this.bones.Neck) {
+                    const b = this.bones.Neck;
+                    const bind = this.bindQuats.Neck;
+                    if (bind) b.quaternion.copy(bind);
+                }
+                if (this.bones.Head && this.bindQuats.Head) {
+                    this._tempEuler.set(e.pitch * 0.9, e.yaw * 0.7, e.tilt * 1.6, 'XYZ');
+                    this._tempQuat.setFromEuler(this._tempEuler);
+                    this._targetQuat.copy(this.bindParentWorldQuatInvs.Head).multiply(this._tempQuat).multiply(this.bindWorldQuats.Head);
+                    this.bones.Head.quaternion.copy(this._targetQuat);
+                }
+                this.avatarRoot.updateMatrixWorld(true);
+                this.setCameraPreset('closeup');
+            }
+            this._applyExpressionMorphs();
+            this._updateLedLighting(0.016, true);
+            this.renderer.render(this.scene, this.camera);
+        }
+        this._snapshotMode = false;
+    }
+
+    getExpressionTelemetry() {
+        const prof = this._getActiveProfile();
+        return {
+            emotion: this.emotion,
+            situationId: this.situationId,
+            label: this.situationLabel,
+            intensity: this.emotionIntensity,
+            smile: this.expr.smile,
+            browRaise: this.expr.browRaise,
+            browAsym: this.expr.browAsym,
+            browFurrow: this.expr.browFurrow,
+            eyeOpen: this.expr.eyeOpen,
+            wink: this.expr.winkR,
+            ledColor: [this.expr.ledR, this.expr.ledG, this.expr.ledB],
+            ledMix: this.expr.ledMix,
+            ledHex: this._ledRgbToHex(this.expr.ledR, this.expr.ledG, this.expr.ledB),
+            category: prof.category || this.emotion,
+        };
+    }
+
+    _ledRgbToHex(r, g, b) {
+        const toH = (v) => clamp(Math.round(v * 255), 0, 255).toString(16).padStart(2, '0');
+        return `#${toH(r)}${toH(g)}${toH(b)}`;
+    }
+
+    _syncLedCssVars(force = false) {
+        const now = performance.now();
+        if (!force && now - this._lastCssLedUpdate < 120) return;
+        this._lastCssLedUpdate = now;
+        const r = clamp(Math.round(this.expr.ledR * 255), 0, 255);
+        const g = clamp(Math.round(this.expr.ledG * 255), 0, 255);
+        const b = clamp(Math.round(this.expr.ledB * 255), 0, 255);
+        const root = document.documentElement;
+        if (root && root.style) {
+            root.style.setProperty('--led-mood-rgb', `${r}, ${g}, ${b}`);
+            root.style.setProperty('--led-mood-hex', this._ledRgbToHex(this.expr.ledR, this.expr.ledG, this.expr.ledB));
         }
     }
 
@@ -733,23 +1039,166 @@ export class Sandhya3DEngine {
         pmrem.dispose();
 
         // Editorial soft portrait studio lighting (warm fill, delicate contrast, zero plastic glare)
-        const hemi = new THREE.HemisphereLight('#fff8ee', '#2a1c19', 0.72);
+        const hemi = new THREE.HemisphereLight('#fff8ee', '#1b1d2e', 0.68);
         this.scene.add(hemi);
+        this.hemiLight = hemi;
 
-        const keyLight = new THREE.DirectionalLight('#fff4e6', 1.24);
+        const keyLight = new THREE.DirectionalLight('#fff4e6', 1.18);
         keyLight.position.set(1.6, 2.8, 3.6);
         this.scene.add(keyLight);
 
-        const fillLight = new THREE.DirectionalLight('#f2e6dc', 0.58);
+        const fillLight = new THREE.DirectionalLight('#d8e6f8', 0.48);
         fillLight.position.set(-2.4, 1.7, 2.8);
         this.scene.add(fillLight);
+        this.fillLight = fillLight;
 
-        const rimLight = new THREE.DirectionalLight('#ffdf9e', 0.68);
-        rimLight.position.set(-0.6, 2.4, -2.8);
+        // Living emotion-reactive LED rim lights + face aura light
+        const rimLight = new THREE.DirectionalLight('#6ccbff', 1.05);
+        rimLight.position.set(-0.8, 2.2, -2.5);
         this.scene.add(rimLight);
+        this.ledRimLight = rimLight;
+
+        const ledSideL = new THREE.PointLight('#6ccbff', 1.25, 4.5, 1.8);
+        ledSideL.position.set(-0.85, 1.48, 0.35);
+        this.scene.add(ledSideL);
+        this.ledSideL = ledSideL;
+
+        const ledSideR = new THREE.PointLight('#6ccbff', 1.25, 4.5, 1.8);
+        ledSideR.position.set(0.85, 1.48, 0.35);
+        this.scene.add(ledSideR);
+        this.ledSideR = ledSideR;
+
+        const ledHaloLight = new THREE.PointLight('#6ccbff', 0.55, 3.2, 1.6);
+        ledHaloLight.position.set(0.0, 1.56, -0.55);
+        this.scene.add(ledHaloLight);
+        this.ledHaloLight = ledHaloLight;
+
+        // Ambient 3D LED starfield / bokeh halo drifting behind & around Sandhya
+        this._initLedParticles();
 
         this._resizeObserver = new ResizeObserver(() => this._handleResize());
         this._resizeObserver.observe(this.container);
+    }
+
+    _initLedParticles() {
+        const count = 160;
+        const positions = new Float32Array(count * 3);
+        const seeds = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 0.42 + Math.random() * 1.45;
+            positions[i * 3] = Math.cos(angle) * radius;
+            positions[i * 3 + 1] = 0.25 + Math.random() * 1.95;
+            positions[i * 3 + 2] = -0.35 - Math.random() * 1.65;
+            seeds[i] = Math.random() * Math.PI * 2;
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        this._ledBasePos = new Float32Array(positions);
+        this._ledSeeds = seeds;
+
+        const mat = new THREE.PointsMaterial({
+            color: new THREE.Color(0.42, 0.80, 1.00),
+            size: 0.085,
+            map: createSoftLedSpriteTexture(),
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            sizeAttenuation: true,
+        });
+        this.ledParticles = new THREE.Points(geom, mat);
+        this.ledParticles.frustumCulled = false;
+        this.scene.add(this.ledParticles);
+
+        // Subtle LED glow ring behind head (diegetic halo echoing her living emotion)
+        const haloGeom = new THREE.PlaneGeometry(0.92, 0.92);
+        const haloMat = new THREE.MeshBasicMaterial({
+            map: createSoftLedSpriteTexture(),
+            color: new THREE.Color(0.42, 0.80, 1.00),
+            transparent: true,
+            opacity: 0.24,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+        });
+        this.ledHaloDisc = new THREE.Mesh(haloGeom, haloMat);
+        this.ledHaloDisc.position.set(0, 1.56, -0.38);
+        this.scene.add(this.ledHaloDisc);
+    }
+
+    _updateLedLighting(dt, immediate = false) {
+        const prof = this._getActiveProfile();
+        const ei = this.emotionIntensity;
+        const e = this.expr;
+        const t = this.elapsed;
+
+        if (!immediate) {
+            const ledLerp = 1 - Math.exp(-4.5 * dt);
+            e.ledR = lerp(e.ledR, prof.ledColor[0], ledLerp);
+            e.ledG = lerp(e.ledG, prof.ledColor[1], ledLerp);
+            e.ledB = lerp(e.ledB, prof.ledColor[2], ledLerp);
+            const targetMix = prof.ledMix * (0.58 + 0.42 * ei);
+            e.ledMix = lerp(e.ledMix, targetMix, ledLerp);
+            e.ledSpeed = lerp(e.ledSpeed, prof.ledSpeed || 1.0, ledLerp);
+            e.ledPattern = prof.ledPattern || 0;
+            const idlePulse = 0.14 + 0.10 * Math.sin(t * (1.2 + e.ledSpeed * 0.9));
+            e.ledPulse = Math.max(idlePulse, e.ledPulse - dt * 0.55);
+        }
+
+        const c = this._ledColorTmp.setRGB(e.ledR, e.ledG, e.ledB);
+        const patternWave = e.ledPattern === 2
+            ? 0.65 + 0.35 * Math.sin(t * (4.2 * e.ledSpeed))
+            : (e.ledPattern === 1
+                ? 0.78 + 0.22 * Math.sin(t * (2.6 * e.ledSpeed))
+                : 0.85 + 0.15 * Math.sin(t * (1.5 * e.ledSpeed)));
+        const boost = (0.45 + e.ledMix * 1.15 + e.ledPulse * 0.85) * patternWave;
+
+        if (this.ledRimLight) {
+            this.ledRimLight.color.copy(c);
+            this.ledRimLight.intensity = 0.75 + boost * 1.35;
+        }
+        if (this.ledSideL) {
+            this.ledSideL.color.copy(c);
+            this.ledSideL.intensity = 0.45 + boost * 1.15;
+            if (this.bones.Head) {
+                const pH = new THREE.Vector3();
+                this.bones.Head.getWorldPosition(pH);
+                this.ledSideL.position.set(pH.x - 0.52, pH.y + 0.04, pH.z + 0.26);
+                if (this.ledSideR) this.ledSideR.position.set(pH.x + 0.52, pH.y + 0.04, pH.z + 0.26);
+                if (this.ledHaloLight) this.ledHaloLight.position.set(pH.x, pH.y + 0.02, pH.z - 0.42);
+                if (this.ledHaloDisc) this.ledHaloDisc.position.set(pH.x, pH.y + 0.02, pH.z - 0.36);
+            }
+        }
+        if (this.ledSideR) {
+            this.ledSideR.color.copy(c);
+            this.ledSideR.intensity = 0.45 + boost * 1.15;
+        }
+        if (this.ledHaloLight) {
+            this.ledHaloLight.color.copy(c);
+            this.ledHaloLight.intensity = 0.32 + boost * 0.72;
+        }
+        if (this.ledHaloDisc && this.ledHaloDisc.material) {
+            this.ledHaloDisc.material.color.copy(c);
+            this.ledHaloDisc.material.opacity = clamp(0.14 + e.ledMix * 0.30 + e.ledPulse * 0.16, 0.10, 0.62);
+            const hs = 0.86 + e.ledPulse * 0.18 + Math.sin(t * 1.6) * 0.04;
+            this.ledHaloDisc.scale.set(hs, hs, 1);
+        }
+        if (this.ledParticles && this.ledParticles.material) {
+            this.ledParticles.material.color.copy(c);
+            this.ledParticles.material.opacity = clamp(0.32 + e.ledMix * 0.38 + e.ledPulse * 0.22, 0.24, 0.90);
+            if (!immediate && this._ledBasePos && this._ledSeeds) {
+                const posAttr = this.ledParticles.geometry.attributes.position;
+                const arr = posAttr.array;
+                for (let i = 0; i < this._ledSeeds.length; i++) {
+                    const sd = this._ledSeeds[i];
+                    const b = i * 3;
+                    arr[b] = this._ledBasePos[b] + Math.sin(t * 0.65 * e.ledSpeed + sd) * 0.08;
+                    arr[b + 1] = this._ledBasePos[b + 1] + Math.cos(t * 0.48 * e.ledSpeed + sd * 1.3) * 0.07;
+                }
+                posAttr.needsUpdate = true;
+            }
+        }
+        this._syncLedCssVars(immediate);
     }
 
     _handleResize() {
@@ -2092,9 +2541,9 @@ export class Sandhya3DEngine {
         const speakNod = speakingEnergy * Math.sin(t * 5.2) * 0.055;
         this._setBoneOffset(
             'Head',
-            0.03 - this.pointer.y * 0.12 + speakNod,
-            this.pointer.x * 0.19 + Math.sin(t * 0.5) * 0.04,
-            listeningTilt + Math.sin(t * 1.3) * speakingEnergy * 0.04,
+            0.03 - this.pointer.y * 0.12 + speakNod + (this.expr.pitch || 0) * 0.85,
+            this.pointer.x * 0.19 + Math.sin(t * 0.5) * 0.04 + (this.expr.yaw || 0) * 0.65,
+            listeningTilt + Math.sin(t * 1.3) * speakingEnergy * 0.04 + (this.expr.tilt || 0) * 1.85,
             1,
             6.5,
             dt
@@ -2127,6 +2576,47 @@ export class Sandhya3DEngine {
     _updateFaceEyesAndLipSync(dt, vocal) {
         const t = this.elapsed;
 
+        // 1. Autonomous living emotional drift when idle (natural non-smiling poise, varied moods)
+        const sinceExternal = (performance.now() - this._lastExternalEmotionAt) / 1000;
+        if (this.autoEmotionEnabled && this.phase === 'idle' && t >= this._nextAutoMoodAt && sinceExternal > 4.5) {
+            let r = Math.random();
+            let chosen = IDLE_MOOD_POOL[0];
+            for (const item of IDLE_MOOD_POOL) {
+                r -= item.weight;
+                if (r <= 0) { chosen = item; break; }
+            }
+            this._setInternalEmotion(chosen.id, chosen.intensity);
+            this._nextAutoMoodAt = t + 4.8 + Math.random() * 5.2;
+        }
+
+        // 2. Smoothly blend active situation expression parameters
+        const prof = this._getActiveProfile();
+        const ei = this.emotionIntensity;
+        const smileScale = prof.smile >= 0 ? ei : (0.62 + 0.38 * ei);
+        const exprLerp = 1 - Math.exp(-7.2 * dt);
+        const poseLerp = 1 - Math.exp(-5.0 * dt);
+        const e = this.expr;
+
+        let targetBrowRaise = prof.browRaise * ei + Math.sin(t * 0.9) * 0.06;
+        if (this.phase === 'speaking') {
+            targetBrowRaise += clamp((vocal.level || 0) * 0.34, 0, 0.28);
+        }
+
+        e.smile = lerp(e.smile, prof.smile * smileScale, poseLerp);
+        e.browRaise = lerp(e.browRaise, targetBrowRaise, exprLerp);
+        e.browAsym = lerp(e.browAsym, (prof.browAsym || 0) * ei + Math.sin(t * 0.55) * 0.03, exprLerp);
+        e.browFurrow = lerp(e.browFurrow, (prof.browFurrow || 0) * ei, exprLerp);
+        e.eyeOpen = lerp(e.eyeOpen, (prof.eyeOpen || 0) * ei, exprLerp);
+        e.cheekLift = lerp(e.cheekLift, (prof.cheekLift || 0) * ei, poseLerp);
+        e.lipPurse = lerp(e.lipPurse, (prof.lipPurse || 0) * ei, exprLerp);
+        e.winkR = lerp(e.winkR, (prof.wink || 0) * ei, 1 - Math.exp(-10 * dt));
+        e.mouthOpenRest = lerp(e.mouthOpenRest, (prof.mouthOpenRest || 0) * ei, exprLerp);
+        e.mouthWideRest = lerp(e.mouthWideRest, (prof.mouthWideRest || 0) * ei, exprLerp);
+        e.tilt = lerp(e.tilt, (prof.tilt || 0) * ei, poseLerp);
+        e.yaw = lerp(e.yaw, (prof.yaw || 0) * ei, poseLerp);
+        e.pitch = lerp(e.pitch, (prof.pitch || 0) * ei, poseLerp);
+
+        // 3. Natural blinking (independent L/R so single-eye wink works cleanly!)
         if (this.activity === 'sleeping') {
             this.blinkAmount = expDamp(this.blinkAmount, 0.98, 6, dt);
         } else if (this.activity === 'meditating') {
@@ -2148,14 +2638,10 @@ export class Sandhya3DEngine {
             }
         }
 
-        this._setMorph('eyeBlinkLeft', this.blinkAmount);
-        this._setMorph('eyeBlinkRight', this.blinkAmount);
-        this._setMorph('eyesClosed', this.blinkAmount);
-
         const saccadeX = Math.sin(t * 1.9) * 0.016;
         const saccadeY = Math.cos(t * 2.7) * 0.010;
-        const gazeX = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0 : this.pointer.x * 0.14 + saccadeX;
-        const gazeY = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0.08 : -this.pointer.y * 0.10 + saccadeY;
+        const gazeX = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0 : this.pointer.x * 0.14 + saccadeX + e.yaw * 0.08;
+        const gazeY = (this.activity === 'sleeping' || this.activity === 'meditating') ? 0.08 : -this.pointer.y * 0.10 + saccadeY + e.pitch * 0.06;
         this._setBoneOffset('LeftEye', gazeY, gazeX, 0, 1, 12, dt);
         this._setBoneOffset('RightEye', gazeY, gazeX, 0, 1, 12, dt);
 
@@ -2164,6 +2650,7 @@ export class Sandhya3DEngine {
         this._setMorph('eyeLookOutRight', clamp(-gazeX * 1.8, 0, 0.5));
         this._setMorph('eyeLookInRight', clamp(gazeX * 1.8, 0, 0.5));
 
+        // 4. Lip-sync targets (speaking, chewing, or resting expression mouth)
         let targetJaw = 0;
         let vAA = 0;
         let vO = 0;
@@ -2206,26 +2693,94 @@ export class Sandhya3DEngine {
         this.mouthSmooth.viseme_U = expDamp(this.mouthSmooth.viseme_U, vU, rate, dt);
         this.mouthSmooth.viseme_PP = expDamp(this.mouthSmooth.viseme_PP, vPP, rate, dt);
 
-        this._setMorph('jawOpen', this.mouthSmooth.jawOpen);
-        this._setMorph('mouthOpen', this.mouthSmooth.jawOpen * 0.72);
+        this._applyExpressionMorphs();
+    }
+
+    _applyExpressionMorphs() {
+        const e = this.expr;
+        const s = clamp(e.smile, -0.75, 0.95);
+        const browRaise = clamp(e.browRaise, -0.55, 1.0);
+        const browAsym = clamp(e.browAsym, -0.9, 0.9);
+        const browFurrow = clamp(e.browFurrow, 0, 0.95);
+        const eyeOpen = clamp(e.eyeOpen, -0.4, 0.95);
+        const cheekLift = clamp(e.cheekLift, 0, 1.0);
+        const lipPurse = clamp(e.lipPurse, 0, 0.55);
+        const winkR = clamp(e.winkR, 0, 1.0);
+        const mouthOpenRest = clamp(e.mouthOpenRest, 0, 0.45);
+        const mouthWideRest = clamp(e.mouthWideRest, -0.5, 0.35);
+
+        // Eyes: independent Left/Right blink & wink + widening / squint
+        const blinkL = clamp(this.blinkAmount, 0, 1);
+        const blinkR = clamp(Math.max(this.blinkAmount, winkR), 0, 1);
+        this._setMorph('eyeBlinkLeft', blinkL);
+        this._setMorph('eyeBlinkRight', blinkR);
+        this._setMorph('eyesClosed', Math.min(blinkL, blinkR));
+
+        this._setMorph('eyeWideLeft', clamp(Math.max(0, eyeOpen) * 0.96, 0, 1));
+        this._setMorph('eyeWideRight', clamp(Math.max(0, eyeOpen) * 0.96 * (1 - winkR), 0, 1));
+        this._setMorph('eyeSquintLeft', clamp(Math.max(0, -eyeOpen) * 0.72 + cheekLift * 0.48, 0, 0.95));
+        this._setMorph('eyeSquintRight', clamp(Math.max(0, -eyeOpen) * 0.72 + cheekLift * 0.48 + winkR * 0.58, 0, 0.95));
+
+        // Eyebrows: symmetric + asymmetric curious/playful + inner knit furrow
+        const bRaiseL = browRaise + browAsym * 0.65;
+        const bRaiseR = browRaise - browAsym * 0.65;
+        this._setMorph('browOuterUpLeft', clamp(bRaiseL * 0.92, 0, 1));
+        this._setMorph('browOuterUpRight', clamp(bRaiseR * 0.92, 0, 1));
+        this._setMorph('browInnerUp', clamp(browRaise * 0.85 + browFurrow * 0.34, 0, 1));
+        this._setMorph('browDownLeft', clamp(browFurrow * 0.90 + Math.max(0, -bRaiseL) * 0.72, 0, 1));
+        this._setMorph('browDownRight', clamp(browFurrow * 0.90 + Math.max(0, -bRaiseR) * 0.72, 0, 1));
+
+        // Cheeks & nose crinkle
+        this._setMorph('cheekSquintLeft', clamp(cheekLift * 0.82, 0, 0.95));
+        this._setMorph('cheekSquintRight', clamp(cheekLift * 0.82 + winkR * 0.28, 0, 0.95));
+        const sneer = clamp(Math.max(0, browFurrow - 0.45) * 0.34, 0, 0.26);
+        this._setMorph('noseSneerLeft', sneer);
+        this._setMorph('noseSneerRight', sneer);
+
+        // Mouth: genuine smile OR relaxed neutral OR poised frown / soft lip press (ZERO duck-face, ZERO perpetual grin!)
+        const posSmile = Math.max(0, s);
+        const negSmile = Math.max(0, -s);
+        const frownAmt = clamp(Math.max(0, negSmile - 0.16) * 0.82, 0, 0.52);
+        const pressAmt = clamp(negSmile * 0.34, 0, 0.24);
+        const shrugAmt = clamp(Math.max(0, negSmile - 0.32) * 0.28, 0, 0.14);
+        const smirkAsym = clamp(Math.max(0, winkR - 0.2) * 0.28, 0, 0.24);
+
+        this._setMorph('mouthSmile', clamp(posSmile * 0.88, 0, 0.95));
+        this._setMorph('mouthSmileLeft', clamp(posSmile * 0.76 + smirkAsym, 0, 0.95));
+        this._setMorph('mouthSmileRight', clamp(posSmile * 0.76, 0, 0.95));
+        this._setMorph('mouthDimpleLeft', clamp(posSmile * 0.34 + smirkAsym * 0.38, 0, 0.45));
+        this._setMorph('mouthDimpleRight', clamp(posSmile * 0.34, 0, 0.45));
+        this._setMorph('mouthFrownLeft', frownAmt);
+        this._setMorph('mouthFrownRight', frownAmt);
+        this._setMorph('mouthPressLeft', pressAmt);
+        this._setMorph('mouthPressRight', pressAmt);
+        this._setMorph('mouthShrugLower', shrugAmt);
+
+        const isOpenSurprise = mouthOpenRest > 0.04;
+        const pucker = isOpenSurprise
+            ? clamp(lipPurse * 0.38, 0, 0.22)
+            : clamp(lipPurse * 0.34, 0, 0.18);
+        const funnel = isOpenSurprise
+            ? clamp(mouthOpenRest * 1.15 + Math.max(0, -mouthWideRest) * 0.45, 0, 0.38)
+            : clamp(Math.max(0, -mouthWideRest) * 0.26, 0, 0.12);
+        const stretch = clamp(Math.max(0, mouthWideRest) * 1.1 + Math.max(0, posSmile - 0.45) * 0.24, 0, 0.62);
+        this._setMorph('mouthPucker', pucker);
+        this._setMorph('mouthFunnel', funnel);
+        this._setMorph('mouthStretchLeft', stretch);
+        this._setMorph('mouthStretchRight', stretch);
+
+        // Combine speaking jaw + resting surprise/gasp/laugh jaw open (keeps tongue tucked naturally)
+        const combinedJaw = clamp(Math.max(this.mouthSmooth.jawOpen, mouthOpenRest * 1.12), 0, 0.68);
+        const sealClose = combinedJaw < 0.04 ? clamp(negSmile * 0.35, 0, 0.28) : 0;
+        this._setMorph('mouthClose', sealClose);
+        this._setMorph('jawOpen', combinedJaw);
+        this._setMorph('mouthOpen', combinedJaw * 0.56);
         this._setMorph('viseme_aa', this.mouthSmooth.viseme_aa);
-        this._setMorph('viseme_O', this.mouthSmooth.viseme_O);
+        this._setMorph('viseme_O', Math.max(this.mouthSmooth.viseme_O, mouthOpenRest * 0.52));
         this._setMorph('viseme_E', this.mouthSmooth.viseme_E);
         this._setMorph('viseme_I', this.mouthSmooth.viseme_I);
         this._setMorph('viseme_U', this.mouthSmooth.viseme_U);
         this._setMorph('viseme_PP', this.mouthSmooth.viseme_PP);
-
-        const smileTarget = this.activity === 'sleeping'
-            ? 0.20
-            : (this.activity === 'meditating' ? 0.32 : (this.phase === 'speaking' ? 0.26 : 0.22));
-        const browTarget = this.phase === 'listening'
-            ? 0.20
-            : (this.phase === 'speaking' ? clamp((vocal.level || 0) * 0.42, 0, 0.34) : 0.03);
-
-        this._setMorph('mouthSmile', expDamp(this.morphValues.mouthSmile || 0, smileTarget, 5, dt));
-        this._setMorph('mouthSmileLeft', expDamp(this.morphValues.mouthSmileLeft || 0, smileTarget * 0.7, 5, dt));
-        this._setMorph('mouthSmileRight', expDamp(this.morphValues.mouthSmileRight || 0, smileTarget * 0.7, 5, dt));
-        this._setMorph('browInnerUp', expDamp(this.morphValues.browInnerUp || 0, browTarget, 7, dt));
     }
 
     _updateClothAndHair(dt) {
@@ -2293,15 +2848,34 @@ export class Sandhya3DEngine {
             this._updateFaceEyesAndLipSync(dt, vocal);
             this.avatarRoot.updateMatrixWorld(true);
             this._updateClothAndHair(dt);
+            this._updateLedLighting(dt, false);
             if (this.container) {
                 this.container.dataset.ready = 'true';
                 this.container.dataset.activity = this.activity;
+                this.container.dataset.emotion = this.emotion;
+                this.container.dataset.situation = this.situationId;
                 this.container.dataset.posX = this.rootPos.x.toFixed(2);
                 this.container.dataset.posY = this.rootPos.y.toFixed(2);
             }
         }
 
-        this.renderer.render(this.scene, this.camera);
+        if (!this._snapshotMode) {
+            this.renderer.render(this.scene, this.camera);
+        }
+    }
+
+    stop() {
+        if (this._rafId) {
+            cancelAnimationFrame(this._rafId);
+            this._rafId = null;
+        }
+    }
+
+    start() {
+        if (!this._rafId && !this.disposed) {
+            this.clock.getDelta();
+            this._rafId = requestAnimationFrame(this._animate);
+        }
     }
 
     dispose() {
@@ -2314,7 +2888,7 @@ export class Sandhya3DEngine {
 
 function initSandhya3D() {
     const stage = document.getElementById('sandhya3dStage');
-    if (!stage) return;
+    if (!stage || stage.dataset.manualInit === 'true') return;
     const engine = new Sandhya3DEngine(stage);
     window.Sandhya3D = engine;
 }

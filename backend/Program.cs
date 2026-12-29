@@ -512,6 +512,8 @@ namespace Sandhya
                 case ".fbx": return "application/octet-stream";
                 case ".txt": return "text/plain; charset=utf-8";
                 case ".png": return "image/png";
+                case ".jpg": return "image/jpeg";
+                case ".jpeg": return "image/jpeg";
                 case ".svg": return "image/svg+xml";
                 default: return "application/octet-stream";
             }

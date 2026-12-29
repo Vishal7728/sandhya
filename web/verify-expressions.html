@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sandhya — 100x5 Expression Verification Suite (RGB Light Dots)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #060b16;
+      color: #e4eeff;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.15rem; }
+    #summary {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(16, 28, 52, 0.9);
+      border: 1px solid rgba(110, 190, 255, 0.25);
+      margin-bottom: 14px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+    }
+    .grids { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+    .grid-canvas {
+      max-width: 100%;
+      border: 1px solid rgba(110, 190, 255, 0.25);
+      border-radius: 8px;
+      background: #030712;
+    }
+    #avatar-stage {
+      width: 360px;
+      height: 330px;
+      border: 1px solid rgba(110, 190, 255, 0.3);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #02050c;
+      margin-top: 12px;
+    }
+    #sandhaya-canvas { width: 100%; height: 100%; display: block; }
+    #failures {
+      margin-top: 12px;
+      color: #ff9c8a;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sandhya RGB Light-Dot Face — 100 Situational Expressions × 5 Tests (500 Live WebGL2 Runs)</h1>
+  <div id="summary">Initializing calibrated WebGL2 RGB light-dot avatar &amp; running 500 tests...</div>
+  <div class="grids" id="grids"></div>
+  <div id="failures"></div>
+  <div id="avatar-stage">
+    <canvas id="sandhaya-canvas" width="360" height="330"></canvas>
+  </div>
+
+  <script type="module">
+    import { SandhayaAvatar } from '/js/sandhaya-avatar.js';
+    import { SITUATION_EXPRESSIONS, matchSituationExpression } from '/js/situation-expressions.js';
+
+    const summaryEl = document.getElementById('summary');
+    const failuresEl = document.getElementById('failures');
+    const gridsEl = document.getElementById('grids');
+    const canvas = document.getElementById('sandhaya-canvas');
+
+    const avatar = new SandhayaAvatar(canvas, {
+      imageSrc: '/assets/sandhaya-face.jpg',
+      autoEmotion: false,
+    });
+
+    function extractTokensFromPattern(regex) {
+      const src = regex.source
+        .replace(/^\\b\(/, '')
+        .replace(/\)\\b.*$/, '')
+        .replace(/\\d\+\\s\*\[.*?\]\\s\*\\d\+/g, '42 * 19')
+        .replace(/\(\?:|\)/g, '')
+        .replace(/\?\!/g, '?!')
+        .replace(/\?/g, '')
+        .replace(/\[[^\]]+\]/g, '')
+        .replace(/\\/g, '');
+      const parts = src.split('|').map((s) => s.trim()).filter(Boolean);
+      return parts.length ? parts : ['hello'];
+    }
+
+    function build5Questions(sit) {
+      const tokens = extractTokensFromPattern(sit.pattern);
+      const pick = (i) => tokens[i % tokens.length];
+      return [
+        `${pick(0)}`,
+        `Sandhaya ${pick(1)} please`,
+        `Let us talk about ${pick(2)} right now`,
+        `What about ${pick(3)} today`,
+        `I feel ${pick(4)}`,
+      ];
+    }
+
+    function sampleRegionStats(gl, w, h, rx0, ry0, rx1, ry1) {
+      const x = Math.max(0, Math.floor(rx0 * w));
+      const yBottom = Math.max(0, Math.floor((1 - ry1) * h));
+      const rw = Math.max(1, Math.min(w - x, Math.floor((rx1 - rx0) * w)));
+      const rh = Math.max(1, Math.min(h - yBottom, Math.floor((ry1 - ry0) * h)));
+      const buf = new Uint8Array(rw * rh * 4);
+      gl.readPixels(x, yBottom, rw, rh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      let sumR = 0, sumG = 0, sumB = 0, maxL = 0;
+      const n = rw * rh;
+      for (let i = 0; i < buf.length; i += 4) {
+        const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        sumR += r; sumG += g; sumB += b;
+        if (l > maxL) maxL = l;
+      }
+      return {
+        meanR: sumR / n,
+        meanG: sumG / n,
+        meanB: sumB / n,
+        meanL: (0.299 * sumR + 0.587 * sumG + 0.114 * sumB) / n,
+        maxL,
+      };
+    }
+
+    async function waitReady() {
+      const deadline = performance.now() + 8000;
+      while (!avatar._ready && performance.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 30));
+      }
+      if (!avatar._ready) throw new Error('Avatar texture did not load in time.');
+      avatar.stop();
+    }
+
+    async function runSuite() {
+      await waitReady();
+      const gl = avatar.gl;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      avatar.snapToSituation('calm_neutral', 0.8);
+      const baseMouth = sampleRegionStats(gl, w, h, 0.43, 0.58, 0.61, 0.66);
+      const baseBrow = sampleRegionStats(gl, w, h, 0.34, 0.31, 0.67, 0.38);
+
+      const tileW = 150, tileH = 135, cols = 10, rows = 10;
+      const gc = document.createElement('canvas');
+      gc.width = tileW * cols;
+      gc.height = tileH * rows;
+      gc.className = 'grid-canvas';
+      gc.id = 'grid-all';
+      gridsEl.appendChild(gc);
+      const ctx = gc.getContext('2d');
+      ctx.fillStyle = '#040812';
+      ctx.fillRect(0, 0, gc.width, gc.height);
+
+      const CLOSEUP_IDS = [
+        'calm_neutral', 'greeting_morning', 'laughing_joy', 'cheeky_wink',
+        'curious_science', 'awe_cosmos', 'coding_debug', 'deep_philosophy',
+        'grief_empathy', 'bug_alert', 'skeptical_factcheck', 'wow_shock',
+        'startled_gasp', 'playful_tease', 'encouraging_strength', 'confident_ready',
+      ];
+      const cw = 300, ch = 275, cCols = 4;
+      const cc = document.createElement('canvas');
+      cc.width = cw * cCols;
+      cc.height = ch * 4;
+      cc.className = 'grid-canvas';
+      cc.id = 'grid-closeup';
+      gridsEl.appendChild(cc);
+      const cctx = cc.getContext('2d');
+      cctx.fillStyle = '#040812';
+      cctx.fillRect(0, 0, cc.width, cc.height);
+
+      const intensities = [0.85, 0.72, 0.90, 0.95, 0.55];
+      let totalRuns = 0, passedRuns = 0, visualPassed = 0, matchPassed = 0;
+      const failures = [];
+      const uniqueIds = new Set();
+
+      for (let idx = 0; idx < SITUATION_EXPRESSIONS.length; idx++) {
+        const sit = SITUATION_EXPRESSIONS[idx];
+        uniqueIds.add(sit.id);
+        const questions = build5Questions(sit);
+
+        for (let iter = 0; iter < 5; iter++) {
+          totalRuns++;
+          const q = questions[iter];
+          const matched = matchSituationExpression(q, '', sit.baseMood);
+          const matchOk = matched.id === sit.id;
+          if (matchOk) matchPassed++;
+
+          if (iter === 3) avatar.driveSpeechEnvelope(0.32, 0.08, 0, true);
+          else avatar.driveSpeechEnvelope(0, 0, 0, false);
+
+          avatar.snapToSituation(sit.id, intensities[iter]);
+          const glErr = gl.getError();
+
+          const faceStats = sampleRegionStats(gl, w, h, 0.25, 0.20, 0.75, 0.80);
+          const eyeStats = sampleRegionStats(gl, w, h, 0.36, 0.37, 0.65, 0.44);
+          const bindiStats = sampleRegionStats(gl, w, h, 0.47, 0.35, 0.51, 0.39);
+          const mouthStats = sampleRegionStats(gl, w, h, 0.43, 0.58, 0.61, 0.66);
+          const browStats = sampleRegionStats(gl, w, h, 0.34, 0.31, 0.67, 0.38);
+
+          const visualOk =
+            glErr === gl.NO_ERROR &&
+            faceStats.meanL > 18 && faceStats.meanL < 225 && faceStats.maxL > 90 &&
+            eyeStats.meanL > 12 &&
+            bindiStats.meanR > bindiStats.meanB + 8 &&
+            mouthStats.meanL > 12 &&
+            browStats.meanL > 12;
+
+          if (visualOk) visualPassed++;
+          if (matchOk && visualOk) passedRuns++;
+          else failures.push(`#${idx + 1} ${sit.id} [run ${iter + 1}]: q="${q}" matched="${matched.id}" matchOk=${matchOk} visualOk=${visualOk} glErr=${glErr}`);
+
+          if (iter === 0) {
+            const ox = (idx % cols) * tileW;
+            const oy = Math.floor(idx / cols) * tileH;
+            ctx.drawImage(canvas, ox, oy, tileW, tileH);
+            ctx.fillStyle = 'rgba(4, 9, 20, 0.80)';
+            ctx.fillRect(ox, oy + tileH - 18, tileW, 18);
+            ctx.fillStyle = visualOk && matchOk ? '#7ee6ff' : '#ff8c7a';
+            ctx.font = 'bold 10px Consolas, monospace';
+            ctx.fillText(`${idx + 1}.${sit.id.slice(0, 18)}`, ox + 4, oy + tileH - 5);
+
+            const cPos = CLOSEUP_IDS.indexOf(sit.id);
+            if (cPos !== -1) {
+              const cx = (cPos % cCols) * cw;
+              const cy = Math.floor(cPos / cCols) * ch;
+              cctx.drawImage(canvas, cx, cy, cw, ch);
+              cctx.fillStyle = 'rgba(4, 9, 20, 0.82)';
+              cctx.fillRect(cx, cy + ch - 26, cw, 26);
+              cctx.fillStyle = '#9beeff';
+              cctx.font = 'bold 13px Consolas, monospace';
+              cctx.fillText(`#${idx + 1} ${sit.label} (${sit.baseMood})`, cx + 8, cy + ch - 8);
+            }
+          }
+        }
+      }
+
+      avatar.driveSpeechEnvelope(0, 0, 0, false);
+      const report = {
+        situationCount: SITUATION_EXPRESSIONS.length,
+        uniqueCount: uniqueIds.size,
+        totalRuns,
+        passedRuns,
+        matchPassed,
+        visualPassed,
+        failureCount: failures.length,
+        baseMouthMeanL: Number(baseMouth.meanL.toFixed(2)),
+        baseBrowMeanL: Number(baseBrow.meanL.toFixed(2)),
+      };
+      window.__VERIFY_REPORT__ = { ...report, failures };
+      summaryEl.textContent = JSON.stringify(report, null, 2);
+      failuresEl.textContent = failures.length
+        ? `FAILURES (${failures.length}):\n` + failures.slice(0, 40).join('\n')
+        : 'ALL 500 RUNS PASSED (100 situations x 5 iterations, 0 WebGL errors, 0 visual anomalies, 0 pattern collisions).';
+      document.body.dataset.verifyDone = 'true';
+    }
+
+    runSuite().catch((err) => {
+      summaryEl.textContent = 'ERROR: ' + (err?.message || err);
+      document.body.dataset.verifyDone = 'error';
+    });
+  </script>
+</body>
+</html>

@@ -403,6 +403,9 @@
     async dispatchVerifiedTask(transcript, similarity) {
       const pct = Math.round((similarity || 0) * 100);
       const language = this.detectLanguage(transcript);
+      if (this.callbacks.onExpressionText) {
+        this.callbacks.onExpressionText(transcript, 'user');
+      }
       if (this.callbacks.onStatus) {
         this.callbacks.onStatus('executing', 'Heard (' + pct + '% lock): "' + transcript + '"');
       }
@@ -438,6 +441,9 @@
 
     async deliverTaskResponse(data) {
       const reply = data.spokenResponse || data.SpokenResponse || 'Done.';
+      if (this.callbacks.onExpressionText) {
+        this.callbacks.onExpressionText(reply, 'assistant');
+      }
       if (this.callbacks.onTaskResult) {
         this.callbacks.onTaskResult(data);
       }
